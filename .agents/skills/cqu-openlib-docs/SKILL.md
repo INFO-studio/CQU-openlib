@@ -41,12 +41,6 @@ python3 -c "import json; print(json.load(open('metadata/course-codes.json'))['co
 
 仅有书目拿不到文件时只登记 `sundry/待办事项/textbook.md`，课程页保持 `placeholder: course`（[entry-formats.md](entry-formats.md)）
 
-## 本地预览与提交纪律
-
-- **改完先 `pnpm dev` 起本地服务，在浏览器里看页面**（默认 4173，路由如 `/course/课程名`）。`pnpm test` 只覆盖解析器样本，兜不住条目排版与渲染结果。
-- **未经用户明确许可，不得 `git commit`、`git push`、开 PR。** 改完只报「改了哪些文件、本地哪个地址能看」，然后等指示。用户没说提交就不动手。
-- 顺序固定：本地成稿 → 用户自己生成分享链接 → 写条目 → 本地预览确认 → 用户许可 → 提交与 PR。
-
 ## 验证
 
 ```bash
