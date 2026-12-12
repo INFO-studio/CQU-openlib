@@ -17,6 +17,7 @@ import type { Campus, MapItem } from '../type';
 import {
   applyMarkerPinHover,
   applyMarkerPinState,
+  bindMarkerPinInteractions,
   createMarkerPin,
   MARKER_PIN_SIZE,
   MARKER_SCALE,
@@ -28,11 +29,7 @@ type MapStatus = 'idle' | 'loading' | 'ready' | 'error';
 type MarkerEntry = {
   marker: AmapMarker;
   root: HTMLDivElement;
-  listeners: {
-    click: () => void;
-    mouseover: () => void;
-    mouseout: () => void;
-  };
+  dispose: () => void;
 };
 type HoverTip = { item: MapItem; x: number; y: number };
 
@@ -208,6 +205,9 @@ const MapSurface = ({
       if (activeMapRef.current === activeMap) activeMapRef.current = null;
       activeMap?.destroy();
       activeMap = null;
+      markersRef.current.forEach((entry) => {
+        entry.dispose();
+      });
       markersRef.current.clear();
       polygonsRef.current = null;
     };
@@ -271,6 +271,9 @@ const MapSurface = ({
 
   useEffect(() => {
     if (!runtime) return;
+    markersRef.current.forEach((entry) => {
+      entry.dispose();
+    });
     markersRef.current.clear();
     previousSelectedIdRef.current = selectedRef.current?.id ?? null;
   }, [runtime]);
@@ -278,61 +281,62 @@ const MapSurface = ({
   useEffect(() => {
     if (!runtime || activeMapRef.current !== runtime.map) return;
     const nextIds = new Set(items.map((item) => item.id));
-    for (const [id, entry] of markersRef.current) {
-      if (nextIds.has(id)) continue;
-      entry.marker.off('click', entry.listeners.click);
-      entry.marker.off('mouseover', entry.listeners.mouseover);
-      entry.marker.off('mouseout', entry.listeners.mouseout);
-      runtime.map.remove(entry.marker);
-      markersRef.current.delete(id);
-      if (hoveredItemIdRef.current === id) {
-        hoveredItemIdRef.current = null;
-        setHoverTip(null);
-      }
-    }
-
-    for (const item of items) {
-      if (markersRef.current.has(item.id)) continue;
-      const isSelected = item.id === selectedRef.current?.id;
-      const root = createMarkerPin(item, isSelected);
-      const marker = new runtime.api.Marker({
-        position: item.coord,
-        content: root,
-        offset: markerOffset(runtime.api),
-        zIndex: isSelected ? 120 : 10,
+    Array.from(markersRef.current.entries())
+      .filter(([id]) => !nextIds.has(id))
+      .forEach(([id, entry]) => {
+        entry.dispose();
+        runtime.map.remove(entry.marker);
+        markersRef.current.delete(id);
+        if (hoveredItemIdRef.current === id) {
+          hoveredItemIdRef.current = null;
+          setHoverTip(null);
+        }
       });
-      const listeners = {
-        click: () => onSelect(item),
-        mouseover: () => showHoverTip(item, root),
-        mouseout: () => hideHoverTip(root),
-      };
-      marker.on('click', listeners.click);
-      marker.on('mouseover', listeners.mouseover);
-      marker.on('mouseout', listeners.mouseout);
-      runtime.map.add(marker);
-      markersRef.current.set(item.id, { marker, root, listeners });
-    }
+
+    items
+      .filter((item) => !markersRef.current.has(item.id))
+      .forEach((item) => {
+        const isSelected = item.id === selectedRef.current?.id;
+        const root = createMarkerPin(item, isSelected);
+        const marker = new runtime.api.Marker({
+          position: item.coord,
+          content: root,
+          offset: markerOffset(runtime.api),
+          zIndex: isSelected ? 120 : 10,
+        });
+        const dispose = bindMarkerPinInteractions(root, {
+          onSelect: () => onSelect(item),
+          onHoverStart: () => showHoverTip(item, root),
+          onHoverEnd: () => hideHoverTip(root),
+        });
+        runtime.map.add(marker);
+        markersRef.current.set(item.id, { marker, root, dispose });
+      });
   }, [hideHoverTip, items, onSelect, runtime, showHoverTip]);
 
   useEffect(() => {
     if (!runtime || activeMapRef.current !== runtime.map) return;
     const nextSelectedId = selected?.id ?? null;
-    const changedIds = new Set([previousSelectedIdRef.current, nextSelectedId]);
-    for (const id of changedIds) {
-      if (!id) continue;
+    const previousSelectedId = previousSelectedIdRef.current;
+    const changedIds = new Set([previousSelectedId, nextSelectedId]);
+    Array.from(changedIds).forEach((id) => {
+      if (!id) return;
       const entry = markersRef.current.get(id);
       if (entry) {
         const isSelected = id === nextSelectedId;
         applyMarkerPinState(entry.root, isSelected);
         entry.marker.setzIndex(isSelected ? 120 : 10);
       }
-    }
+    });
     previousSelectedIdRef.current = nextSelectedId;
+    if (previousSelectedId !== nextSelectedId) {
+      clearHoverCloseTimer();
+      hoveredItemIdRef.current = null;
+      setHoverTip(null);
+    }
     if (!selected) return;
-    hoveredItemIdRef.current = null;
-    setHoverTip(null);
     runtime.map.panTo(selected.coord);
-  }, [runtime, selected]);
+  }, [clearHoverCloseTimer, runtime, selected]);
 
   return (
     <div className="relative h-full min-w-0 overflow-hidden bg-paper">
