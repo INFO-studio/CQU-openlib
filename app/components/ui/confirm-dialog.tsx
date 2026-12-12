@@ -1,5 +1,5 @@
 import { AlertDialog } from '@base-ui/react/alert-dialog';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { cn } from '~/lib/cn';
 
 type Props = {
@@ -40,15 +40,30 @@ export const ConfirmDialog = ({
   className,
 }: Props) => {
   const [open, setOpen] = useState(false);
+  const [internalBusy, setInternalBusy] = useState(false);
+  const pendingRef = useRef(false);
+  const isBusy = busy || internalBusy;
 
   const change = (next: boolean) => {
-    if (busy && !next) return;
+    if (isBusy && !next) return;
     setOpen(next);
     onOpenChange?.(next);
   };
 
   const confirm = async () => {
-    if (await onConfirm()) change(false);
+    if (pendingRef.current || busy) return;
+    pendingRef.current = true;
+    setInternalBusy(true);
+    try {
+      const ok = await onConfirm();
+      if (ok) {
+        setOpen(false);
+        onOpenChange?.(false);
+      }
+    } finally {
+      pendingRef.current = false;
+      setInternalBusy(false);
+    }
   };
 
   return (
@@ -60,10 +75,10 @@ export const ConfirmDialog = ({
         {trigger}
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="fixed inset-0 z-60 bg-backdrop" />
+        <AlertDialog.Backdrop className="fixed inset-0 z-modal bg-backdrop" />
         <AlertDialog.Popup
           className={cn(
-            'fixed top-1/2 left-1/2 z-61 grid w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-line bg-panel p-5 text-ink shadow-2xl outline-none',
+            'fixed top-1/2 left-1/2 z-modal grid w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-line bg-panel p-5 text-ink shadow-2xl outline-none',
             className,
           )}
         >
@@ -80,7 +95,7 @@ export const ConfirmDialog = ({
           {children}
           <div className="flex justify-end gap-2">
             <AlertDialog.Close
-              disabled={busy}
+              disabled={isBusy}
               className={cn(BUTTON, 'text-muted hover:bg-mist hover:text-ink')}
             >
               取消
@@ -88,7 +103,7 @@ export const ConfirmDialog = ({
             <button
               type="button"
               onClick={() => void confirm()}
-              disabled={busy || confirmDisabled}
+              disabled={isBusy || confirmDisabled}
               className={cn(
                 BUTTON,
                 'font-medium text-paper',
@@ -97,7 +112,7 @@ export const ConfirmDialog = ({
                   : 'bg-primary hover:bg-primary-hover',
               )}
             >
-              {busy ? '处理中…' : confirmLabel}
+              {isBusy ? '处理中…' : confirmLabel}
             </button>
           </div>
         </AlertDialog.Popup>

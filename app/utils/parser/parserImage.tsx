@@ -27,15 +27,16 @@ export const DocImage = ({ mn, presentation = 'document' }: Props) => {
   const [loaded, setLoaded] = useState(false);
 
   // A cached image can finish before React attaches onLoad, which would leave
-  // the skeleton up for good.
+  // the skeleton up for good; also reset when `src` changes on a reused instance.
   useLayoutEffect(() => {
-    if (ref.current?.complete) setLoaded(true);
-  }, []);
+    setLoaded(Boolean(ref.current?.complete));
+  }, [src]);
 
   const gallery = presentation === 'gallery';
   const image = (
     <img
       ref={ref}
+      id={mn.id}
       src={src}
       alt={mn.alt ?? ''}
       className={cn(

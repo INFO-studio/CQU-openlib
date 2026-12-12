@@ -1,3 +1,4 @@
+import { match } from 'ts-pattern';
 import type { Mn, MnParagraph, MnRoot, MnTabs, MnText } from '~/types/mdast';
 import {
   TAB_ITEM,
@@ -5,7 +6,8 @@ import {
   TABS_START,
 } from '~/utils/preprocess/placeholders';
 
-const isHtml = (n: Mn, value: string) => n.type === 'html' && n.value === value;
+const isHtml = (n: Mn, value: string) =>
+  n.type === 'html' && n.value.trim() === value;
 
 /** `=== "Title"` / `=== 'Title'` at the start of a tab marker line. */
 const TAB_MARKER = /^===\s*(["'])([^"']*)\1\s*/;
@@ -162,14 +164,10 @@ export const splitTabMarkerParagraph = (
 
 type TabItem = MnTabs['items'][number];
 
-const isPendingTitle = (item: TabItem) =>
-  item.title.length === 1 &&
-  item.title[0]?.type === 'text' &&
-  item.title[0].value === 'Tab';
-
 const parseTabsGroup = (nodes: Mn[], start: number): [MnTabs, number] => {
   const items: TabItem[] = [];
   let current: TabItem | null = null;
+  let needsTitle = false;
   let i = start;
   while (i < nodes.length) {
     const cur = nodes[i]!;
@@ -187,6 +185,7 @@ const parseTabsGroup = (nodes: Mn[], start: number): [MnTabs, number] => {
         title: [{ type: 'text', value: 'Tab' }],
         children: [],
       };
+      needsTitle = true;
       items.push(current);
       i += 1;
       continue;
@@ -199,13 +198,10 @@ const parseTabsGroup = (nodes: Mn[], start: number): [MnTabs, number] => {
       i += 1;
       continue;
     }
-    if (
-      current.children.length === 0 &&
-      cur.type === 'paragraph' &&
-      isPendingTitle(current)
-    ) {
+    if (needsTitle && cur.type === 'paragraph') {
       const { title, body } = splitTabMarkerParagraph(cur.children ?? []);
       current.title = title;
+      needsTitle = false;
       if (body) current.children.push(body);
       i += 1;
       continue;
@@ -216,6 +212,31 @@ const parseTabsGroup = (nodes: Mn[], start: number): [MnTabs, number] => {
   return [{ type: 'tabs', items }, i];
 };
 
+const descend = (node: Mn): Mn =>
+  match(node)
+    .with({ type: 'tabs' }, { type: 'collapseGroup' }, (parent) => ({
+      ...parent,
+      items: parent.items.map((item) => ({
+        ...item,
+        children: convertTabsInNodes(item.children),
+      })),
+    }))
+    .with({ type: 'admonition' }, { type: 'root' }, (parent) => ({
+      ...parent,
+      children: convertTabsInNodes(parent.children ?? []),
+    }))
+    .with(
+      { type: 'blockquote' },
+      { type: 'footnoteDefinition' },
+      { type: 'list' },
+      { type: 'listItem' },
+      (parent) => ({
+        ...parent,
+        children: convertTabsInNodes(parent.children),
+      }),
+    )
+    .otherwise((current) => current);
+
 const convertTabsInNodes = (nodes: Mn[]): Mn[] => {
   const out: Mn[] = [];
   let i = 0;
@@ -223,11 +244,11 @@ const convertTabsInNodes = (nodes: Mn[]): Mn[] => {
     const cur = nodes[i]!;
     if (isHtml(cur, TABS_START)) {
       const [tabs, next] = parseTabsGroup(nodes, i + 1);
-      out.push(tabs);
+      out.push(descend(tabs));
       i = next;
       continue;
     }
-    out.push(cur);
+    out.push(descend(cur));
     i += 1;
   }
   return out;

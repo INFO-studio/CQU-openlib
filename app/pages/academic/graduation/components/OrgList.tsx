@@ -17,8 +17,14 @@ type Props = {
   rows: OrgTotal[];
   shown: number;
   loading: boolean;
+  /** True when fetching the initial page failed. */
+  error?: boolean;
   /** More rows exist on the server beyond what `rows` holds. */
   hasMore: boolean;
+  /** True while the next server page is currently in flight. */
+  fetchingMore?: boolean;
+  /** True when the last fetch-next-page call failed. */
+  fetchMoreError?: boolean;
   /** Denominator for each row's share — the whole scope, not the page. */
   total: number;
   /** False when a single 去向 is selected and the per-row tag is redundant. */
@@ -27,6 +33,7 @@ type Props = {
   withheld: { category: string; people: number }[];
   onReveal: () => void;
   onFetchMore: () => void;
+  onRetry?: () => void;
 };
 
 /**
@@ -59,23 +66,28 @@ const OrgList = ({
   rows,
   shown,
   loading,
+  error = false,
   hasMore,
+  fetchingMore = false,
+  fetchMoreError = false,
   total,
   showCategory,
   withheld,
   onReveal,
   onFetchMore,
+  onRetry,
 }: Props) => {
   // A callback ref, not useRef: the sentinel unmounts once the ranking runs
   // out, and a ref object would leave the observer pointed at nothing.
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null);
   const canReveal = rows.length > shown;
-  const active = canReveal || hasMore;
+  const canAutoFetch = hasMore && !fetchingMore && !fetchMoreError;
+  const active = canReveal || canAutoFetch;
 
   const advance = useCallback(() => {
     if (canReveal) onReveal();
-    else onFetchMore();
-  }, [canReveal, onReveal, onFetchMore]);
+    else if (canAutoFetch) onFetchMore();
+  }, [canReveal, canAutoFetch, onReveal, onFetchMore]);
 
   useEffect(() => {
     if (!sentinel || !active) return;
@@ -113,6 +125,23 @@ const OrgList = ({
   // the top would crowd out the ranking they are supposed to annotate.
   const hidden = withheld.reduce((sum, w) => sum + w.people, 0);
 
+  if (error && rows.length === 0 && hidden === 0) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted">
+        <span>单位列表加载失败</span>
+        {onRetry ? (
+          <button
+            type="button"
+            className="font-medium text-primary hover:underline"
+            onClick={onRetry}
+          >
+            重试
+          </button>
+        ) : null}
+      </div>
+    );
+  }
+
   if (rows.length === 0 && hidden === 0) {
     return (
       <p className="py-8 text-center text-sm text-muted">
@@ -137,10 +166,25 @@ const OrgList = ({
           />
         ))}
       </ol>
-      {active ? (
-        <div ref={setSentinel} className="flex flex-col gap-3 py-3">
+      {active || fetchingMore ? (
+        <div
+          ref={active ? setSentinel : undefined}
+          className="flex flex-col gap-3 py-3"
+        >
           <Bone className="h-3.5 w-[46%]" />
           <Bone className="h-3.5 w-[38%]" />
+        </div>
+      ) : null}
+      {!canReveal && fetchMoreError ? (
+        <div className="flex items-center justify-center gap-2 py-3 text-sm text-muted">
+          <span>加载更多失败</span>
+          <button
+            type="button"
+            className="font-medium text-primary hover:underline"
+            onClick={onFetchMore}
+          >
+            重试
+          </button>
         </div>
       ) : null}
       {hidden > 0 ? <WithheldRow people={hidden} total={total} /> : null}

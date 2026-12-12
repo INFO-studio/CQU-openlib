@@ -5,7 +5,7 @@ import {
   RefreshCw,
   TriangleAlert,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminError } from '~/admin/AdminShell';
 import {
   archiveFileFailures,
@@ -66,9 +66,13 @@ const tallyKeys = (
 
 const Summary = ({ data }: { data: FileFailureSummary }) => {
   const stats = [
-    { label: '24H 全站', value: data.site24h },
-    { label: '30D 失败', value: data.total30d },
-    { label: '30D KEY', value: data.affectedKeys30d },
+    {
+      label: '24H 全站',
+      value: data.site24h,
+      alert: data.site24h > data.alertThreshold,
+    },
+    { label: '30D 失败', value: data.total30d, alert: false },
+    { label: '30D KEY', value: data.affectedKeys30d, alert: false },
   ];
   return (
     <dl className="m-0 grid grid-cols-3 divide-x divide-line border-y border-line">
@@ -80,7 +84,7 @@ const Summary = ({ data }: { data: FileFailureSummary }) => {
           <dd
             className={cn(
               'm-0 mt-1 font-mono text-2xl tabular-nums',
-              stat.value > data.alertThreshold ? 'text-error' : 'text-ink',
+              stat.alert ? 'text-error' : 'text-ink',
             )}
           >
             {stat.value}
@@ -248,15 +252,21 @@ export const FileFailuresPage = ({ refreshToken, onUnauthorized }: Props) => {
   const [items, setItems] = useState<FileFailureItem[]>([]);
   const [archive, setArchive] = useState(EMPTY_ARCHIVE);
   const [loading, setLoading] = useState(true);
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [archiveError, setArchiveError] = useState<string | null>(null);
+  const [purgeError, setPurgeError] = useState<string | null>(null);
   const [purgeKey, setPurgeKey] = useState('');
+  const loadSeqRef = useRef(0);
+  const pendingRef = useRef(false);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
     const result = await fetchFileFailures();
+    if (seq !== loadSeqRef.current) return;
     if (!result.success) {
       if (result.message === 'unauthorized') onUnauthorized();
       else setError(result.message || '加载失败');
@@ -267,6 +277,7 @@ export const FileFailuresPage = ({ refreshToken, onUnauthorized }: Props) => {
     setKeys(result.keys ?? []);
     setItems(result.items ?? []);
     setArchive(result.archive ?? EMPTY_ARCHIVE);
+    setLoadedOnce(true);
     setLoading(false);
   }, [onUnauthorized]);
 
@@ -283,22 +294,33 @@ export const FileFailuresPage = ({ refreshToken, onUnauthorized }: Props) => {
     kind: Exclude<Pending, null>,
     action: () => Promise<{ success: boolean; message?: string }>,
   ): Promise<boolean> => {
+    if (pendingRef.current) return false;
+    pendingRef.current = true;
     setPending(kind);
-    setActionError(null);
-    const result = await action();
-    setPending(null);
-    if (!result.success) {
-      if (result.message === 'unauthorized') onUnauthorized();
-      else setActionError(result.message || '操作失败');
-      return false;
+    const setDialogError = kind === 'archive' ? setArchiveError : setPurgeError;
+    setDialogError(null);
+    try {
+      const result = await action();
+      if (!result.success) {
+        if (result.message === 'unauthorized') onUnauthorized();
+        else setDialogError(result.message || '操作失败');
+        return false;
+      }
+      void load();
+      return true;
+    } finally {
+      pendingRef.current = false;
+      setPending(null);
     }
-    void load();
-    return true;
   };
 
-  const resetDialog = (open: boolean) => {
+  const resetArchiveDialog = (open: boolean) => {
+    if (!open) setArchiveError(null);
+  };
+
+  const resetPurgeDialog = (open: boolean) => {
     if (open) return;
-    setActionError(null);
+    setPurgeError(null);
     setPurgeKey('');
   };
 
@@ -322,7 +344,7 @@ export const FileFailuresPage = ({ refreshToken, onUnauthorized }: Props) => {
             trigger={
               <>
                 <Archive size={13} className="text-icon" aria-hidden />
-                清除所有
+                归档全部
               </>
             }
             triggerClassName={ACTION}
@@ -332,9 +354,9 @@ export const FileFailuresPage = ({ refreshToken, onUnauthorized }: Props) => {
             confirmLabel="归档"
             busy={pending === 'archive'}
             onConfirm={() => run('archive', archiveFileFailures)}
-            onOpenChange={resetDialog}
+            onOpenChange={resetArchiveDialog}
           >
-            {actionError ? <p className={ERROR_NOTE}>{actionError}</p> : null}
+            {archiveError ? <p className={ERROR_NOTE}>{archiveError}</p> : null}
           </ConfirmDialog>
           <ConfirmDialog
             className="theme-dark"
@@ -355,13 +377,13 @@ export const FileFailuresPage = ({ refreshToken, onUnauthorized }: Props) => {
             onConfirm={() =>
               run('purge', () => purgeFileFailureKey(purgeKey.trim()))
             }
-            onOpenChange={resetDialog}
+            onOpenChange={resetPurgeDialog}
           >
             <PurgeFields
               value={purgeKey}
               onChange={setPurgeKey}
               tallies={tallies}
-              error={actionError}
+              error={purgeError}
             />
           </ConfirmDialog>
           <button
@@ -382,7 +404,7 @@ export const FileFailuresPage = ({ refreshToken, onUnauthorized }: Props) => {
         <div className="grid min-h-64 place-items-center text-icon" aria-busy>
           <ActivitySpinner size={28} label="加载中" />
         </div>
-      ) : (
+      ) : !loadedOnce && error ? null : (
         <>
           <Summary data={summary} />
           {summary.site24h > summary.alertThreshold ? (

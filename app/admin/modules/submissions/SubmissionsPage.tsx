@@ -1,5 +1,5 @@
 import { RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AdminError } from '~/admin/AdminShell';
 import {
   type FormType,
@@ -48,15 +48,18 @@ export const SubmissionsPage = ({ refreshToken, onUnauthorized }: Props) => {
   const [openId, setOpenId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadedOnce, setLoadedOnce] = useState(false);
+  const loadSeqRef = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
     const res = await fetchSubmissions();
+    if (seq !== loadSeqRef.current) return;
     if (!res.success) {
       if (res.message === 'unauthorized') onUnauthorized();
       else setError(res.message || '加载失败');
-      setItems([]);
       setLoading(false);
       return;
     }
@@ -65,6 +68,7 @@ export const SubmissionsPage = ({ refreshToken, onUnauthorized }: Props) => {
     setStatusAnchor((prev) =>
       prev ? createStatusAnchor(nextItems, prev.status) : null,
     );
+    setLoadedOnce(true);
     setLoading(false);
   }, [onUnauthorized]);
 
@@ -158,7 +162,7 @@ export const SubmissionsPage = ({ refreshToken, onUnauthorized }: Props) => {
           <div className="grid min-h-48 place-items-center text-icon" aria-busy>
             <ActivitySpinner size={28} label="加载中" />
           </div>
-        ) : visible.length === 0 ? (
+        ) : !loadedOnce && error ? null : visible.length === 0 ? (
           <p className="m-0 rounded-xl border border-dashed border-line px-4 py-12 text-center text-[0.88rem] text-icon">
             {items.length === 0
               ? '还没有提交记录'
@@ -191,7 +195,6 @@ export const SubmissionsPage = ({ refreshToken, onUnauthorized }: Props) => {
         status={status}
         onStatusChange={onStatusChange}
         statusCounts={statusCounts}
-        total={searched.length}
         onReset={onReset}
       />
     </div>

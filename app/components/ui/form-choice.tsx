@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { cn } from '~/lib/cn';
 
 export type FormChoiceOption<T extends string> = {
@@ -43,6 +44,17 @@ export const FormChoice = <T extends string>({
   'aria-label': ariaLabel,
   className,
 }: Props<T>) => {
+  const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const selectedIndex = options.findIndex((opt) => opt.value === value);
+  const tabStopIndex = selectedIndex >= 0 ? selectedIndex : 0;
+
+  const moveFocus = (nextIndex: number) => {
+    const nextOption = options[nextIndex];
+    if (!nextOption) return;
+    onChange(nextOption.value);
+    radioRefs.current[nextIndex]?.focus();
+  };
+
   return (
     <div
       className={cn(
@@ -53,41 +65,66 @@ export const FormChoice = <T extends string>({
       role="radiogroup"
       aria-label={ariaLabel}
     >
-      {options.map((opt) => {
+      {options.map((opt, index) => {
         const selected = value === opt.value;
         const isOther = Boolean(other && opt.value === other.value);
 
         return (
           <div
             key={opt.value}
-            role="radio"
-            aria-checked={selected}
-            tabIndex={0}
             className={cn(
-              'flex cursor-pointer items-center gap-2.5 rounded-md border px-3 py-3 text-left text-sm transition-colors',
-              'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+              'flex items-center rounded-md border text-left text-sm transition-colors',
+              'has-[>[role="radio"]:focus-visible]:outline has-[>[role="radio"]:focus-visible]:outline-2 has-[>[role="radio"]:focus-visible]:outline-offset-2 has-[>[role="radio"]:focus-visible]:outline-primary',
               selected
                 ? 'border-primary bg-primary-soft text-ink'
                 : 'border-line bg-panel text-muted hover:border-primary/40 hover:text-ink',
             )}
-            onClick={() => onChange(opt.value)}
-            onKeyDown={(ev) => {
-              if (ev.key === 'Enter' || ev.key === ' ') {
-                ev.preventDefault();
-                onChange(opt.value);
-              }
-            }}
           >
-            <span
+            <button
+              ref={(el) => {
+                radioRefs.current[index] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              tabIndex={index === tabStopIndex ? 0 : -1}
               className={cn(
-                'box-border h-4 w-4 shrink-0 rounded-full border-[1.5px]',
-                selected
-                  ? 'border-primary shadow-radio-dot'
-                  : 'border-current opacity-55',
+                'flex cursor-pointer items-center gap-2.5 border-0 bg-transparent py-3 pl-3 text-left text-inherit outline-none',
+                isOther ? 'shrink-0 pr-2.5' : 'min-w-0 flex-1 pr-3',
               )}
-              aria-hidden="true"
-            />
-            <span className="shrink-0 font-medium">{opt.label}</span>
+              onClick={() => onChange(opt.value)}
+              onKeyDown={(ev) => {
+                const count = options.length;
+                if (count === 0) return;
+                if (ev.key === 'ArrowDown' || ev.key === 'ArrowRight') {
+                  ev.preventDefault();
+                  moveFocus((index + 1) % count);
+                } else if (ev.key === 'ArrowUp' || ev.key === 'ArrowLeft') {
+                  ev.preventDefault();
+                  moveFocus((index - 1 + count) % count);
+                } else if (ev.key === 'Home') {
+                  ev.preventDefault();
+                  moveFocus(0);
+                } else if (ev.key === 'End') {
+                  ev.preventDefault();
+                  moveFocus(count - 1);
+                } else if (ev.key === ' ' || ev.key === 'Enter') {
+                  ev.preventDefault();
+                  onChange(opt.value);
+                }
+              }}
+            >
+              <span
+                className={cn(
+                  'box-border h-4 w-4 shrink-0 rounded-full border-[1.5px]',
+                  selected
+                    ? 'border-primary shadow-radio-dot'
+                    : 'border-current opacity-55',
+                )}
+                aria-hidden="true"
+              />
+              <span className="shrink-0 font-medium">{opt.label}</span>
+            </button>
 
             {isOther && other ? (
               <input
@@ -96,7 +133,7 @@ export const FormChoice = <T extends string>({
                 placeholder={other.placeholder ?? '请注明'}
                 aria-label={other.placeholder ?? '请注明'}
                 className={cn(
-                  'min-w-0 flex-1 cursor-text rounded border-0 bg-transparent px-0 py-0 text-sm text-ink outline-none placeholder:text-muted/70',
+                  'min-w-0 flex-1 cursor-text rounded border-0 bg-transparent py-3 pr-3 pl-0 text-sm text-ink outline-none placeholder:text-muted/70',
                   'focus:outline-none',
                 )}
                 onFocus={() => {
@@ -106,8 +143,6 @@ export const FormChoice = <T extends string>({
                   if (!selected) onChange(opt.value);
                   other.onTextChange(ev.target.value);
                 }}
-                onClick={(ev) => ev.stopPropagation()}
-                onKeyDown={(ev) => ev.stopPropagation()}
               />
             ) : null}
           </div>

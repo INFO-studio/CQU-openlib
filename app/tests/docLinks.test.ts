@@ -158,4 +158,55 @@ describe('document links and accessible images', () => {
     );
     expect(generic).toEqual([]);
   });
+
+  it('does not bind one filekey to multiple different textbooks', () => {
+    const bindings = new Map<string, Map<string, string[]>>();
+    DOC_FILES.forEach((file) => {
+      const lines = readFileSync(file, 'utf8').split(/\r?\n/);
+      lines.forEach((line, index) => {
+        const key = line.match(
+          /https:\/\/api\.cqu-openlib\.cn\/file\?key=([A-Za-z0-9_-]+)/,
+        )?.[1];
+        const book = line.match(/:l-book-open:`([^`]+)`/)?.[1]?.trim();
+        const author = line.match(/:l-user:`([^`]+)`/)?.[1]?.trim();
+        if (!key || !book || !author) return;
+        const identity = `${book.toLowerCase()} | ${author.toLowerCase()}`;
+        const perKey = bindings.get(key) ?? new Map<string, string[]>();
+        const locations = perKey.get(identity) ?? [];
+        locations.push(`${file}:${index + 1}`);
+        perKey.set(identity, locations);
+        bindings.set(key, perKey);
+      });
+    });
+
+    const conflicts = [...bindings]
+      .filter(([, perKey]) => perKey.size > 1)
+      .map(([key, perKey]) => {
+        const summary = [...perKey]
+          .map(([identity, locs]) => `${identity} (${locs.join(', ')})`)
+          .join(' vs ');
+        return `${key}: ${summary}`;
+      });
+    expect(conflicts).toEqual([]);
+  });
+
+  it('contains no dangerous raw HTML scripts, event handlers, or unsafe link protocols', () => {
+    const unsafeHtmlRe = /<script\b|\bon[a-z]+\s*=/i;
+    const unsafeLinkRe = /^(?:javascript|vbscript|data):/i;
+    const hits = [...astByFile].flatMap(([file, ast]) =>
+      allNodes(ast).flatMap((node) => {
+        if (node.type === 'html' && unsafeHtmlRe.test(node.value ?? '')) {
+          return [`${file} -> html: ${node.value?.slice(0, 60)}`];
+        }
+        if (
+          node.type === 'link' &&
+          unsafeLinkRe.test((node.url ?? '').trim())
+        ) {
+          return [`${file} -> link: ${node.url}`];
+        }
+        return [];
+      }),
+    );
+    expect(hits).toEqual([]);
+  });
 });

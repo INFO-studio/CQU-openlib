@@ -20,10 +20,11 @@ export type AdmonitionType = (typeof ADMONITION_TYPES)[number];
 export type AdmonitionCollapse = 'closed' | 'open';
 
 /**
- * Material head: `!!! tip "t"` | `??? tip "t"` | `???+ tip "t"`.
- * Group 1 = marker, 2 = type, 3 = title.
+ * Material head: `!!! tip "t"` | `!!! tip` | `??? tip "t"` | `???+ tip "t"`.
+ * Group 1 = marker, 2 = type, 3 = optional title.
  */
-export const ADMONITION_PATTERN = /^(!!!|\?\?\?\+?)\s+(\w+)\s+"([^"]*)"/;
+export const ADMONITION_PATTERN =
+  /^(!!!|\?\?\?\+?)\s+(\w+)(?:\s+"([^"]*)")?(?:\s|$)/;
 
 export const isValidAdmonitionType = (type: string): type is AdmonitionType => {
   return (ADMONITION_TYPES as readonly string[]).includes(type);

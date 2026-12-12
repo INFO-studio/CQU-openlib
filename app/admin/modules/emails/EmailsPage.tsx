@@ -1,5 +1,5 @@
 import { PenLine, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AdminError } from '~/admin/AdminShell';
 import {
   counterpart,
@@ -37,19 +37,23 @@ export const EmailsPage = ({ refreshToken, onUnauthorized }: Props) => {
   const [detailError, setDetailError] = useState<string | null>(null);
 
   const [composingNew, setComposingNew] = useState(false);
+  const [loadedOnce, setLoadedOnce] = useState(false);
+  const loadSeqRef = useRef(0);
 
   const load = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoading(true);
     setError(null);
     const res = await fetchEmails();
+    if (seq !== loadSeqRef.current) return;
     if (!res.success) {
       if (res.message === 'unauthorized') onUnauthorized();
       else setError(res.message || '加载失败');
-      setItems([]);
       setLoading(false);
       return;
     }
     setItems(res.items ?? []);
+    setLoadedOnce(true);
     setLoading(false);
   }, [onUnauthorized]);
 
@@ -100,7 +104,7 @@ export const EmailsPage = ({ refreshToken, onUnauthorized }: Props) => {
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[22rem_minmax(0,1fr)]">
       <section
-        className="min-w-0 xl:sticky xl:top-6 xl:max-h-[calc(100vh-4.5rem)] xl:overflow-y-auto"
+        className="min-w-0 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-4.5rem)] xl:overflow-y-auto"
         aria-label="邮件列表"
       >
         <header className="mb-3 border-b border-line pb-3">
@@ -144,7 +148,7 @@ export const EmailsPage = ({ refreshToken, onUnauthorized }: Props) => {
           <div className="grid min-h-40 place-items-center text-icon" aria-busy>
             <ActivitySpinner size={26} label="加载中" />
           </div>
-        ) : items.length === 0 ? (
+        ) : !loadedOnce && error ? null : items.length === 0 ? (
           <p className="m-0 rounded-xl border border-dashed border-line px-4 py-10 text-center text-[0.86rem] text-icon">
             还没有往来邮件
           </p>

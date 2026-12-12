@@ -5,7 +5,7 @@ import {
   readFileSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import {
   type DocNavIndex,
@@ -300,18 +300,35 @@ export const docNavIndexPlugin = (): Plugin => {
       emitted = true;
       const docRoot = join(root, 'public', 'doc');
       const meta = join(root, 'metadata');
+      const folderPagesFile = join(meta, 'doc-folder-pages.json');
+      const isUnder = (file: string, dir: string) =>
+        file === dir || file.startsWith(`${dir}${sep}`);
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const scheduleEmit = () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(() => {
+          timer = null;
+          emit();
+        }, 150);
+      };
+      server.httpServer?.once('close', () => {
+        if (timer) clearTimeout(timer);
+      });
       server.watcher.add(docRoot);
       if (existsSync(meta)) server.watcher.add(meta);
       server.watcher.on('all', (event, file) => {
-        if (!file.startsWith(docRoot) && !file.startsWith(meta)) return;
+        if (file === folderPagesFile) return;
+        const inDoc = isUnder(file, docRoot);
+        const inMeta = isUnder(file, meta);
+        if (!inDoc && !inMeta) return;
         if (
-          file.startsWith(docRoot) &&
+          inDoc &&
           !/\.mdx?$/i.test(file) &&
           event !== 'unlinkDir' &&
           event !== 'addDir'
         )
           return;
-        emit();
+        scheduleEmit();
       });
     },
     closeBundle() {

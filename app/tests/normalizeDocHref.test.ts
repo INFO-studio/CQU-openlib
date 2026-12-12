@@ -90,4 +90,15 @@ describe('resolveDocHref', () => {
       'https://a.com/x.md',
     );
   });
+
+  it('preserves query strings and hash fragments on relative and absolute links', () => {
+    expect(resolveDocHref('./guide.md#安装', '/skill')).toBe(
+      '/skill/guide#安装',
+    );
+    expect(resolveDocHref('../map?campus=a#top', '/academic')).toBe(
+      '/map?campus=a#top',
+    );
+    expect(resolveDocHref('/foo/#sec', '/academic')).toBe('/foo#sec');
+    expect(resolveDocHref('/map/?campus=b', '/academic')).toBe('/map?campus=b');
+  });
 });

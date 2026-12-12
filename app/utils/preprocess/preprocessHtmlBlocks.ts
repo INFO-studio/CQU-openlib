@@ -70,14 +70,17 @@ const preprocessHtmlBlocks: Preprocess = (lines) => {
     const indent = cur.match(/^\s*/)?.[0] ?? '';
 
     if (FIGURE_OPEN.test(cur)) {
-      let block = cur;
-      if (!FIGURE_CLOSE.test(cur)) {
-        while (i + 1 < lines.length) {
-          i += 1;
-          block += `\n${lines[i]}`;
-          if (FIGURE_CLOSE.test(lines[i])) break;
-        }
+      let end = i;
+      while (end < lines.length && !FIGURE_CLOSE.test(lines[end]!)) {
+        end += 1;
       }
+      if (end >= lines.length) {
+        // Unclosed <figure>: leave as-is so trailing document content is not swallowed.
+        out.push(cur);
+        continue;
+      }
+      const block = lines.slice(i, end + 1).join('\n');
+      i = end;
       const image = extractMdImage(block);
       const caption = extractFigcaption(block);
       if (image) {
@@ -87,7 +90,7 @@ const preprocessHtmlBlocks: Preprocess = (lines) => {
         pushIsolated(wrapped ?? `${indent}${image}`);
         if (caption) pushIsolated(figcaptionMarkdown(indent, caption));
       } else {
-        pushIsolated(block.trim());
+        pushIsolated(`${indent}${block.trim()}`);
       }
       continue;
     }
@@ -99,10 +102,10 @@ const preprocessHtmlBlocks: Preprocess = (lines) => {
       continue;
     }
 
-    // Any other single-line HTML element: keep but isolate so it cannot
-    // swallow following tab/admonition markers.
+    // Any other single-line HTML element: keep indent and isolate so it cannot
+    // swallow following tab/admonition markers or break enclosing indented blocks.
     if (/^\s*<[a-zA-Z][^>]*>[\s\S]*<\/[a-zA-Z][^>]*>\s*$/.test(cur)) {
-      pushIsolated(cur.trim());
+      pushIsolated(`${indent}${cur.trim()}`);
       continue;
     }
 

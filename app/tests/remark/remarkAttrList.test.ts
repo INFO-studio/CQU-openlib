@@ -60,14 +60,14 @@ describe('remarkAttrList', () => {
 
     remarkAttrList()(tree);
 
-    expect(image.className).toBe('cqu-logo');
+    expect(image.className).toBeUndefined();
     expect(tree.children?.[0]).toMatchObject({
       type: 'paragraph',
-      children: [{ type: 'image' }],
+      children: [{ type: 'image', className: 'cqu-logo' }],
     });
   });
 
-  it('marks an image as previewable with {:preview}', () => {
+  it('marks an image as previewable with {:preview} without mutating source nodes', () => {
     const image: MnImage = {
       type: 'image',
       url: '/assets/doc/evidence.webp',
@@ -85,10 +85,37 @@ describe('remarkAttrList', () => {
 
     remarkAttrList()(tree);
 
-    expect(image.preview).toBe(true);
+    expect(image.preview).toBeUndefined();
     expect(tree.children?.[0]).toMatchObject({
       type: 'paragraph',
       children: [{ type: 'image', preview: true }],
+    });
+  });
+
+  it('attaches #id and id= attributes to links and images', () => {
+    const tree: MnRoot = {
+      type: 'root',
+      children: [
+        {
+          type: 'paragraph',
+          children: [
+            {
+              type: 'link',
+              title: null,
+              url: '#top',
+              children: [{ type: 'text', value: '回顶' }],
+            } satisfies MnLink,
+            { type: 'text', value: '{#back-top}' },
+          ],
+        },
+      ],
+    };
+
+    remarkAttrList()(tree);
+
+    expect(tree.children?.[0]).toMatchObject({
+      type: 'paragraph',
+      children: [{ type: 'link', id: 'back-top' }],
     });
   });
 });

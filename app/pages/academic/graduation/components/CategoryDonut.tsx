@@ -1,4 +1,5 @@
 import { Cell, Pie, PieChart, ResponsiveContainer } from 'recharts';
+import { useReducedMotion } from '~/hooks/useReducedMotion';
 import { cn } from '~/lib/cn';
 import type { CategoryTotal } from '../utils/aggregate';
 import { categoryColor } from '../utils/categoryTone';
@@ -18,6 +19,7 @@ const share = (part: number, whole: number): string =>
  * rows are shortcuts into the 去向 filter, not a separate selection state.
  */
 const CategoryDonut = ({ totals, activeCategory, onSelectCategory }: Props) => {
+  const reducedMotion = useReducedMotion();
   const people = totals.reduce((sum, row) => sum + row.people, 0);
   if (people === 0) return null;
 
@@ -42,6 +44,7 @@ const CategoryDonut = ({ totals, activeCategory, onSelectCategory }: Props) => {
               endAngle={-270}
               paddingAngle={1.5}
               strokeWidth={0}
+              isAnimationActive={!reducedMotion}
               animationDuration={550}
               animationEasing="ease-out"
               onClick={(_, index) => {

@@ -1,6 +1,6 @@
 import type { MnEmphasis } from '~/types/mdast';
-import parser from '~/utils/parser/index';
+import { renderNodes } from '~/utils/parser/index';
 
-const parserEmphasis = (mn: MnEmphasis) => <em>{mn.children.map(parser)}</em>;
+const parserEmphasis = (mn: MnEmphasis) => <em>{renderNodes(mn.children)}</em>;
 
 export default parserEmphasis;

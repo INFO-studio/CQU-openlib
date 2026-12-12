@@ -63,10 +63,15 @@ describe('busTimetable', () => {
     expect(upcomingBusesToShow(later)).toHaveLength(1);
   });
 
-  it('combines natural weekdays with holiday-cn off-day data', () => {
+  it('combines natural weekdays with holiday-cn off-day and adjusted-workday data', () => {
     expect(serviceRunsOnDay('exceptSunday', 6, true)).toBe(false);
     expect(serviceRunsOnDay('weekendAndHolidays', 6, true)).toBe(true);
-    expect(serviceRunsOnDay('weekdayOnly', 0, false)).toBe(false);
+    expect(serviceRunsOnDay('weekdayOnly', 0)).toBe(false);
+
+    // Adjusted workday (调休补班日, isOffDay: false) on a Sunday runs weekday services.
+    expect(serviceRunsOnDay('weekdayOnly', 0, false)).toBe(true);
+    expect(serviceRunsOnDay('exceptSunday', 0, false)).toBe(true);
+    expect(serviceRunsOnDay('weekendAndHolidays', 0, false)).toBe(false);
 
     const holidayUpcoming = findUpcomingBuses(
       direction('shapingba-to-science'),
@@ -74,6 +79,21 @@ describe('busTimetable', () => {
       { '2026-09-26': true },
     );
     expect(holidayUpcoming[0]?.trip.stops[0]?.time).toBe('08:10');
+
+    // Long 8-day holiday still finds the next weekdayOnly departure within 14 days.
+    const eightDayHoliday = Object.fromEntries(
+      Array.from({ length: 8 }, (_, offset) => [
+        `2026-02-${String(15 + offset).padStart(2, '0')}`,
+        true,
+      ]),
+    );
+    const afterHoliday = findUpcomingBuses(
+      direction('engineer-to-campus-a'),
+      { dateKey: '2026-02-15', dayOfWeek: 0, minutes: 7 * 60 },
+      eightDayHoliday,
+    );
+    expect(afterHoliday.length).toBeGreaterThan(0);
+    expect(afterHoliday[0]?.dayOffset).toBe(8);
   });
 
   it('keeps a departure from the last five minutes as a trailing reminder', () => {

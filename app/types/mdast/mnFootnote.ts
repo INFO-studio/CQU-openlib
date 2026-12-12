@@ -4,6 +4,7 @@ export type MnFootnoteReference = {
   type: 'footnoteReference';
   identifier: string;
   label?: string | null;
+  refId?: string;
 };
 
 export type MnFootnoteDefinition = {

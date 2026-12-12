@@ -43,16 +43,22 @@ export const useHashScroll = (ready: boolean) => {
 
   useEffect(() => {
     if (!ready || entry.current.handled) return;
-    entry.current.handled = true;
 
     const raw = entry.current.hash.replace(/^#/, '');
-    if (!raw) return;
+    if (!raw) {
+      entry.current.handled = true;
+      return;
+    }
     const el =
       document.getElementById(decodePathname(raw)) ??
       document.getElementById(raw);
-    if (!el) return;
+    if (!el) {
+      entry.current.handled = true;
+      return;
+    }
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      entry.current.handled = true;
       el.scrollIntoView({ behavior: 'instant' });
       return;
     }
@@ -61,9 +67,10 @@ export const useHashScroll = (ready: boolean) => {
     const runUp = Math.max(0, finalY - scrollPadding() - RUN_UP_PX);
     window.scrollTo({ top: runUp, behavior: 'instant' });
 
-    const frame = requestAnimationFrame(() =>
-      el.scrollIntoView({ behavior: 'smooth' }),
-    );
+    const frame = requestAnimationFrame(() => {
+      entry.current.handled = true;
+      el.scrollIntoView({ behavior: 'smooth' });
+    });
     return () => cancelAnimationFrame(frame);
   }, [location.pathname, ready]);
 };

@@ -19,8 +19,36 @@ body,
 /* SiteHeader is sticky, so anchor targets would land underneath it. Applies to
    native fragment navigation and scrollIntoView alike. */
 html {
+  background-color: var(--c-paper);
   scroll-padding-top: calc(var(--layout-header) + 0.75rem);
   scroll-behavior: smooth;
+}
+
+/* Match macOS rubber-band overscroll color to SiteHeader (bg-panel/90 over
+   --c-paper) at the top of scrollable pages, and back to --c-paper at the
+   bottom. Per Scroll-Driven Animations Level 1, scroll(root) is inactive when
+   the page fits in a single viewport (no vertical overflow), so short pages
+   and unsupported browsers both stay on --c-paper. */
+@keyframes root-overscroll-bg {
+  0%,
+  49.99% {
+    background-color: color-mix(in srgb, var(--c-panel) 90%, var(--c-paper));
+  }
+
+  50%,
+  100% {
+    background-color: var(--c-paper);
+  }
+}
+
+@supports (animation-timeline: scroll(root)) and
+  (background-color: color-mix(in srgb, white 90%, black)) {
+  html {
+    animation-name: root-overscroll-bg;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: scroll(root);
+  }
 }
 
 body {
@@ -111,5 +139,52 @@ aside ul,
   /* Not covered by the durations above — scroll-behavior needs its own reset. */
   html {
     scroll-behavior: auto;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  header,
+  aside,
+  nav,
+  footer,
+  [role="dialog"],
+  .cquol-code-block__copy,
+  .docs-title-row button {
+    display: none !important;
+  }
+
+  main,
+  article {
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  pre,
+  blockquote,
+  table,
+  img {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  * {
+    box-shadow: none !important;
   }
 }

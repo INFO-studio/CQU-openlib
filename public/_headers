@@ -1,18 +1,54 @@
-# Raw markdown must declare UTF-8; otherwise browsers may decode as Latin-1.
+# Global security headers and default HTML revalidation (overridden by specific asset rules below).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self)
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+  Cache-Control: public, max-age=0, must-revalidate
+
+# Raw markdown under /doc/ (any depth) and root mirrors must declare UTF-8,
+# stay out of search indexes, and revalidate quickly when docs update.
+/doc/*
+  Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex, follow
+  Cache-Control: public, max-age=60, stale-while-revalidate=600
 /*.md
   Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex, follow
+  Cache-Control: public, max-age=60, stale-while-revalidate=600
 /*/*.md
   Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex, follow
+  Cache-Control: public, max-age=60, stale-while-revalidate=600
 /*/*/*.md
   Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex, follow
+  Cache-Control: public, max-age=60, stale-while-revalidate=600
 /*/*/*/*.md
   Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex, follow
+  Cache-Control: public, max-age=60, stale-while-revalidate=600
 /*/*/*/*/*.md
   Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex, follow
+  Cache-Control: public, max-age=60, stale-while-revalidate=600
 /*/*/*/*/*/*.md
   Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex, follow
+  Cache-Control: public, max-age=60, stale-while-revalidate=600
 /*/*/*/*/*/*/*.md
   Content-Type: text/markdown; charset=utf-8
+  X-Robots-Tag: noindex, follow
+  Cache-Control: public, max-age=60, stale-while-revalidate=600
+
+/robots.txt
+  Cache-Control: public, max-age=3600
+/sitemap.xml
+  Cache-Control: public, max-age=3600
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600
 
 # Vite app assets carry a content hash, so they can never go stale.
 /app-assets/*

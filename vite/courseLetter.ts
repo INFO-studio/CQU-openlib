@@ -8,7 +8,7 @@ import { significantTitle } from '../app/lib/titleOrder';
  * must never be reachable from the client graph — the letter is baked into
  * nav-index.json instead.
  *
- * 课程页可以写 `letter: Z`。只认 A–Z 和 `#`（`#` 要加引号，否则 YAML 当成注释）。
+ * 课程页可以写 `letter: C`。只认 A–Z 和 `#`（`#` 要加引号，否则 YAML 当成注释）。
  * 别的值忽略，回退到标题拼音。
  */
 const frontmatterPattern = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
@@ -39,7 +39,7 @@ export const letterOfTitle = (title: string): AlphaLetter => {
   if (!ch) return '#';
   if (/[A-Za-z]/.test(ch)) return ch.toUpperCase() as AlphaLetter;
   if (/[0-9]/.test(ch)) return '#';
-  const first = pinyin(ch, { pattern: 'first', toneType: 'none' });
+  const first = pinyin(cleaned, { pattern: 'first', toneType: 'none' });
   const letter = (first[0] ?? '').toUpperCase();
   if (/[A-Z]/.test(letter)) return letter as AlphaLetter;
   return '#';

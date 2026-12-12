@@ -75,4 +75,15 @@ describe('remarkCollapseGroup', () => {
     expect(html.match(/<button/g)).toHaveLength(2);
     expect(html).toContain('aria-expanded="false"');
   });
+
+  it('keeps the first body paragraph when the title happens to be 折叠项', async () => {
+    const root = await toAst(
+      ['^^^ 折叠项', '', '    第一段正文', '', '    第二段正文'].join('\n'),
+    );
+    const group = root.children?.[0] as MnCollapseGroup;
+    expect(group.items).toHaveLength(1);
+    expect(group.items[0]?.title).toEqual([{ type: 'text', value: '折叠项' }]);
+    expect(JSON.stringify(group.items[0]?.children)).toContain('第一段正文');
+    expect(JSON.stringify(group.items[0]?.children)).toContain('第二段正文');
+  });
 });

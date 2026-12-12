@@ -59,7 +59,7 @@ const MapItemDetails = ({
 }) => {
   const navigationLinks = navigationLinksFor(item);
   return (
-    <section className="absolute right-3 bottom-3 left-3 z-10 rounded-md border border-line bg-panel/95 p-3 shadow-2xl backdrop-blur md:right-auto md:bottom-5 md:left-5 md:w-[28rem] md:p-4">
+    <section className="absolute right-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-3 rounded-md border border-line bg-panel/95 p-3 shadow-2xl backdrop-blur md:right-auto md:bottom-5 md:left-5 md:w-[28rem] md:p-4">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-md border border-primary bg-panel text-icon-strong">
           <MapCategoryIcon category={item.category} size={18} />

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   collectFormErrors,
   type FormItemInput,
@@ -33,6 +33,7 @@ export const useFormSubmit = (type: FormSlug) => {
   const [showErrors, setShowErrors] = useState(false);
   const [done, setDone] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [progress, setProgress] =
     useState<UploadProgress>(IDLE_UPLOAD_PROGRESS);
 
@@ -43,7 +44,7 @@ export const useFormSubmit = (type: FormSlug) => {
       buildPayload,
       onSuccess,
     }: SubmitOptions<TPayload>) => {
-      if (submitting) return;
+      if (submittingRef.current) return;
       setAlert(null);
 
       const invalid = firstErrorKey(items, collectFormErrors(items));
@@ -56,6 +57,7 @@ export const useFormSubmit = (type: FormSlug) => {
       }
       setShowErrors(false);
 
+      submittingRef.current = true;
       setSubmitting(true);
       setProgress(
         files.length
@@ -75,11 +77,12 @@ export const useFormSubmit = (type: FormSlug) => {
       } catch (err) {
         setAlert(err instanceof Error ? err.message : '提交失败，请稍后重试');
       } finally {
+        submittingRef.current = false;
         setSubmitting(false);
         setProgress(IDLE_UPLOAD_PROGRESS);
       }
     },
-    [submitting, type],
+    [type],
   );
 
   const writeAgain = useCallback(() => {

@@ -1,5 +1,5 @@
 import type { CSSProperties, FormEvent } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AdminError } from '~/admin/AdminShell';
 import type { SubmissionItem } from '~/admin/lib/api';
 import { transitionSubmissionStatus } from '~/admin/lib/api';
@@ -36,13 +36,15 @@ export const StatusControls = ({ item, onUpdated, onUnauthorized }: Props) => {
   const [note, setNote] = useState(item.completionNote ?? '');
   const [busy, setBusy] = useState<SubmissionStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const busyRef = useRef(false);
 
   useEffect(() => {
     setNote(item.completionNote ?? '');
   }, [item.id, item.completionNote]);
 
   const run = async (next: SubmissionStatus, withNote: boolean) => {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setError(null);
     setBusy(next);
     try {
@@ -59,6 +61,7 @@ export const StatusControls = ({ item, onUpdated, onUnauthorized }: Props) => {
       setNote(res.item.completionNote ?? '');
       onUpdated(res.item);
     } finally {
+      busyRef.current = false;
       setBusy(null);
     }
   };

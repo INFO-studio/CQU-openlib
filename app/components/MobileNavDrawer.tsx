@@ -64,14 +64,7 @@ const HScrollTabs = ({
   }, [value]);
 
   return (
-    <div className="relative border-b border-line">
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute inset-y-0 left-0 z-10 w-8 bg-gradient-to-r from-panel to-transparent transition-opacity',
-          canLeft ? 'opacity-100' : 'opacity-0',
-        )}
-      />
+    <div className="relative isolate border-b border-line">
       <nav
         ref={ref}
         aria-label="站点大类"
@@ -128,7 +121,14 @@ const HScrollTabs = ({
       <div
         aria-hidden
         className={cn(
-          'pointer-events-none absolute inset-y-0 right-0 z-10 w-8 bg-gradient-to-l from-panel to-transparent transition-opacity',
+          'pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-panel to-transparent transition-opacity',
+          canLeft ? 'opacity-100' : 'opacity-0',
+        )}
+      />
+      <div
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-panel to-transparent transition-opacity',
           canRight ? 'opacity-100' : 'opacity-0',
         )}
       />
@@ -193,10 +193,11 @@ const MobileNavDrawer = ({
   return (
     <div
       className={cn(
-        'fixed inset-0 z-50 lg:hidden',
+        'fixed inset-0 z-modal lg:hidden',
         open ? 'pointer-events-auto' : 'pointer-events-none',
       )}
       aria-hidden={!open}
+      inert={!open}
     >
       <div
         role="dialog"
@@ -234,7 +235,7 @@ const MobileNavDrawer = ({
 
         <div
           className={cn(
-            'min-h-0 flex-1 px-4 py-3',
+            'min-h-0 flex-1 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]',
             isCourse ? 'flex flex-col overflow-hidden' : 'overflow-y-auto',
           )}
         >

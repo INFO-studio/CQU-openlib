@@ -40,16 +40,19 @@ export const resolveDocHref = (href: string, baseDir: string): string => {
   ) {
     return normalized;
   }
-  if (normalized.startsWith('/')) {
-    return cleanPath(normalized);
+  const match = normalized.match(/^([^?#]*)([?#].*)?$/);
+  const pathPart = match?.[1] ?? normalized;
+  const suffix = match?.[2] ?? '';
+  if (pathPart.startsWith('/')) {
+    return `${cleanPath(pathPart)}${suffix}`;
   }
   const base =
     !baseDir || baseDir === '/' ? '/' : `${baseDir.replace(/\/+$/, '')}/`;
   try {
-    const url = new URL(normalized, `https://doc.local${base}`);
-    return cleanPath(decodePathname(url.pathname));
+    const url = new URL(pathPart, `https://doc.local${base}`);
+    return `${cleanPath(decodePathname(url.pathname))}${suffix}`;
   } catch {
-    return cleanPath(`/${normalized}`);
+    return `${cleanPath(`/${pathPart}`)}${suffix}`;
   }
 };
 /**

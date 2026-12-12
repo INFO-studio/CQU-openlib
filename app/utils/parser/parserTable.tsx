@@ -5,15 +5,16 @@ import type {
   MnTableCell,
   MnTableRow,
 } from '~/types/mdast';
-import parser from '~/utils/parser/index';
+import { renderNodes } from '~/utils/parser/index';
 
 const parserTableCell = (
   mn: MnTableCell,
   tag: 'th' | 'td',
-  align?: MnTableAlign,
+  align: MnTableAlign | undefined,
+  index: number,
 ) => (
-  <TableCell tag={tag} align={align}>
-    {mn.children.map(parser)}
+  <TableCell key={`cell-${index}`} tag={tag} align={align}>
+    {renderNodes(mn.children)}
   </TableCell>
 );
 
@@ -24,16 +25,23 @@ const parserTableRow = (
 ) => {
   const isHeader = rowIndex === 0;
   return (
-    <TableRow>
+    <TableRow key={`row-${rowIndex}`}>
       {mn.children.map((cell, i) =>
-        parserTableCell(cell, isHeader ? 'th' : 'td', align?.[i] ?? null),
+        parserTableCell(cell, isHeader ? 'th' : 'td', align?.[i] ?? null, i),
       )}
     </TableRow>
   );
 };
 
-const parserTable = (mn: MnTable) => (
-  <Table>{mn.children.map((row, i) => parserTableRow(row, i, mn.align))}</Table>
-);
+const parserTable = (mn: MnTable) => {
+  const [headerRow, ...bodyRows] = mn.children;
+  return (
+    <Table
+      head={headerRow ? parserTableRow(headerRow, 0, mn.align) : undefined}
+    >
+      {bodyRows.map((row, i) => parserTableRow(row, i + 1, mn.align))}
+    </Table>
+  );
+};
 
 export default parserTable;

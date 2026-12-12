@@ -4,44 +4,73 @@ import {
   ADMONITION_START,
 } from '~/utils/preprocess/placeholders';
 
-/** Spaces only: a tab-indented head has no well-defined body column. */
-const HEAD = /^( *)(?:!!!|\?\?\?\+?)\s+\S+(\s+".*")?\s*$/;
+const HEAD = /^([ \t]*)(?:!!!|\?\?\?\+?)\s+\S+(\s+".*")?\s*$/;
 
-const leadingSpaces = (line: string): number =>
-  line.length - line.trimStart().length;
+/** Leading visual columns, expanding each tab to 4 spaces. */
+const leadingCols = (line: string): number => {
+  const m = line.match(/^([ \t]*)/);
+  return (m?.[1] ?? '').replace(/\t/g, '    ').length;
+};
+
+/** Strip up to `cols` visual columns of leading spaces/tabs from a line. */
+const stripIndentCols = (line: string, cols: number): string => {
+  const step = (index: number, remaining: number): string => {
+    if (remaining <= 0 || index >= line.length) return line.slice(index);
+    const ch = line[index];
+    if (ch === ' ') return step(index + 1, remaining - 1);
+    if (ch === '\t') {
+      if (remaining >= 4) return step(index + 1, remaining - 4);
+      return `${' '.repeat(4 - remaining)}${line.slice(index + 1)}`;
+    }
+    return line.slice(index);
+  };
+  return step(0, cols);
+};
 
 /**
- * Fence admonition blocks and un-indent Material's 4-space body.
+ * Fence admonition blocks and un-indent Material's 4-column body.
  *
  * Heads may be `!!!` (always open) or `???` / `???+` (collapsible).
- * The head may itself be indented, because Material lets an admonition sit
- * inside a list item. Body lines are then 4 columns deeper than the head, and
- * the placeholders keep the head's indent so remark parses them as siblings
- * within that list item rather than as top-level nodes.
+ * Supports both Tab-indented bodies (4-column tab stops) and nested
+ * admonitions by tracking open head indents on a stack.
  *
  * Must NOT run a global indent stripper — that flattens nested lists.
  */
 const preprocessAdmonition: Preprocess = (lines) => {
   const out: string[] = [];
-  /** Indent of the open head, or null when outside an admonition. */
-  let base: number | null = null;
+  /** Visual indents (in original source columns) of currently open heads. */
+  const baseStack: number[] = [];
 
-  const openHead = (line: string, indent: number) => {
-    // Blank line after the head so remark does not soft-break the body into the
-    // same paragraph (Material often omits it: `!!! x "t"` then indented body).
-    out.push(`${' '.repeat(indent)}${ADMONITION_START}`, line, '');
-    base = indent;
+  const emitClose = () => {
+    const popped = baseStack.pop();
+    if (popped === undefined) return;
+    const emittedIndent = Math.max(0, popped - 4 * baseStack.length);
+    out.push(`${' '.repeat(emittedIndent)}${ADMONITION_END}`);
   };
 
-  const tryOpen = (line: string): boolean => {
-    const head = HEAD.exec(line);
+  const openHead = (sourceLine: string, sourceIndent: number) => {
+    const stripCols = 4 * baseStack.length;
+    const emittedIndent = Math.max(0, sourceIndent - stripCols);
+    const strippedLine = stripIndentCols(sourceLine, stripCols);
+    // Blank line after the head so remark does not soft-break the body into the
+    // same paragraph (Material often omits it: `!!! x "t"` then indented body).
+    out.push(
+      `${' '.repeat(emittedIndent)}${ADMONITION_START}`,
+      strippedLine,
+      '',
+    );
+    baseStack.push(sourceIndent);
+  };
+
+  const tryOpen = (sourceLine: string): boolean => {
+    const head = HEAD.exec(sourceLine);
     if (!head) return false;
-    openHead(line, head[1]!.length);
+    openHead(sourceLine, leadingCols(sourceLine));
     return true;
   };
 
   for (const cur of lines) {
-    if (base === null) {
+    if (baseStack.length === 0) {
       if (!tryOpen(cur)) out.push(cur);
       continue;
     }
@@ -51,20 +80,26 @@ const preprocessAdmonition: Preprocess = (lines) => {
       continue;
     }
 
-    if (leadingSpaces(cur) >= base + 4) {
-      // Strip one level only, so nested lists inside admonitions still nest.
-      out.push(cur.slice(4));
+    const indent = leadingCols(cur);
+    while (
+      baseStack.length > 0 &&
+      indent < baseStack[baseStack.length - 1]! + 4
+    ) {
+      emitClose();
+    }
+
+    if (tryOpen(cur)) continue;
+
+    if (baseStack.length > 0) {
+      // Strip one 4-column level per open admonition so nested lists keep depth.
+      out.push(stripIndentCols(cur, 4 * baseStack.length));
       continue;
     }
 
-    // Close current block, then re-check — next line may be another !!! head
-    // (title-only admonitions are common: quote then info with no body indent).
-    out.push(`${' '.repeat(base)}${ADMONITION_END}`);
-    base = null;
-    if (!tryOpen(cur)) out.push(cur);
+    out.push(cur);
   }
 
-  if (base !== null) out.push(`${' '.repeat(base)}${ADMONITION_END}`);
+  while (baseStack.length > 0) emitClose();
   return out;
 };
 

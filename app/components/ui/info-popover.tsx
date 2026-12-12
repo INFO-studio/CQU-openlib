@@ -42,7 +42,7 @@ export const InfoPopover = ({ ariaLabel, children, className }: Props) => {
       <Popover.Trigger
         aria-label={ariaLabel}
         className={cn(
-          'grid h-8 w-8 place-items-center rounded text-icon outline-none transition-colors hover:bg-mist hover:text-icon-strong focus-visible:bg-mist focus-visible:text-icon-strong data-[popup-open]:bg-mist data-[popup-open]:text-icon-strong',
+          'grid h-8 w-8 place-items-center rounded text-icon transition-colors hover:bg-mist hover:text-icon-strong focus-visible:bg-mist focus-visible:text-icon-strong data-[popup-open]:bg-mist data-[popup-open]:text-icon-strong',
           className,
         )}
         onPointerEnter={openOnHover}
@@ -52,12 +52,12 @@ export const InfoPopover = ({ ariaLabel, children, className }: Props) => {
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner
-          className="z-[80] outline-none"
+          className="z-popover outline-none"
           sideOffset={6}
           align="end"
         >
           <Popover.Popup
-            className="w-[min(24rem,calc(100vw-1.5rem))] origin-[var(--transform-origin)] rounded-md border border-line bg-elev p-4 text-sm text-ink shadow-[0_10px_30px_rgba(15,23,42,0.16)] outline-none"
+            className="w-[min(24rem,calc(100vw-1.5rem))] origin-[var(--transform-origin)] rounded-md border border-line bg-elev p-4 text-sm text-ink shadow-[var(--shadow-popover)] outline-none"
             onPointerEnter={openOnHover}
             onPointerLeave={closeAfterHover}
           >

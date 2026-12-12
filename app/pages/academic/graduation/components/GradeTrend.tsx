@@ -13,6 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useReducedMotion } from '~/hooks/useReducedMotion';
 import { colors } from '~/theme/colors';
 import type { GradePoint } from '../utils/aggregate';
 import { categoryColor } from '../utils/categoryTone';
@@ -32,6 +33,7 @@ const GradeTrend = ({
   activeGrade,
   onSelectGrade,
 }: Props) => {
+  const reducedMotion = useReducedMotion();
   if (points.length < 2) return null;
 
   const data: Datum[] = points.map((point) => ({
@@ -78,7 +80,7 @@ const GradeTrend = ({
               key={category}
               dataKey={category}
               stackId="go"
-              isAnimationActive
+              isAnimationActive={!reducedMotion}
               animationDuration={520}
               animationEasing="ease-out"
               // Rounds only the topmost visible segment of each column.

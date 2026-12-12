@@ -178,9 +178,9 @@ const SearchDialog = ({ open, onClose }: Props) => {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-backdrop" />
+        <Dialog.Backdrop className="fixed inset-0 z-modal bg-backdrop" />
         <Dialog.Popup
-          className="fixed top-[10vh] left-1/2 z-51 w-[min(38rem,calc(100vw-1.5rem))] -translate-x-1/2 overflow-hidden rounded-[0.65rem] border border-line bg-elev shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-[0_16px_48px_rgba(0,0,0,0.45)]"
+          className="fixed top-[10dvh] left-1/2 z-modal w-[min(38rem,calc(100vw-1.5rem))] -translate-x-1/2 overflow-hidden rounded-[0.65rem] border border-line bg-elev shadow-[0_12px_40px_rgba(0,0,0,0.12)] dark:shadow-[0_16px_48px_rgba(0,0,0,0.45)]"
           aria-label="全文搜索"
         >
           <div
@@ -212,7 +212,7 @@ const SearchDialog = ({ open, onClose }: Props) => {
               role="combobox"
               aria-expanded={Boolean(showPanel)}
               aria-autocomplete="list"
-              aria-controls="docs-search-results"
+              aria-controls={showPanel ? 'docs-search-results' : undefined}
               aria-activedescendant={
                 results[activeIndex]
                   ? `docs-search-item-${activeIndex}`
@@ -229,7 +229,7 @@ const SearchDialog = ({ open, onClose }: Props) => {
           {showPanel ? (
             <div
               ref={listRef}
-              className="max-h-[min(60vh,32rem)] overflow-y-auto"
+              className="max-h-[min(60dvh,32rem)] overflow-y-auto"
             >
               {showSkeleton ? (
                 <SearchSkeleton />
@@ -253,6 +253,7 @@ const SearchDialog = ({ open, onClose }: Props) => {
                         <DocLink
                           path={item.path}
                           onNavigate={onClose}
+                          tabIndex={-1}
                           className={cn(
                             'block rounded-md px-2.5 py-2.5 no-underline transition-colors',
                             index === activeIndex

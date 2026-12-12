@@ -326,4 +326,69 @@ describe('remarkContentTabs', () => {
     if (nested?.type !== 'tabs') throw new Error('expected nested tabs');
     expect(nested.items[0]!.title).toEqual([{ type: 'text', value: '内' }]);
   });
+
+  it('keeps the first body paragraph when the tab title is literally Tab', () => {
+    const tree: MnRoot = {
+      type: 'root',
+      children: [
+        { type: 'html', value: TABS_START },
+        { type: 'html', value: TAB_ITEM },
+        {
+          type: 'paragraph',
+          children: [{ type: 'text', value: '=== "Tab"' }],
+        },
+        {
+          type: 'paragraph',
+          children: [{ type: 'text', value: 'first-body' }],
+        },
+        { type: 'html', value: TABS_END },
+      ],
+    };
+
+    remarkContentTabs()(tree);
+    const tabs = tree.children?.[0];
+    expect(tabs?.type).toBe('tabs');
+    if (tabs?.type !== 'tabs') throw new Error('expected tabs');
+    expect(tabs.items[0]?.title).toEqual([{ type: 'text', value: 'Tab' }]);
+    expect(tabs.items[0]?.children).toEqual([
+      { type: 'paragraph', children: [{ type: 'text', value: 'first-body' }] },
+    ]);
+  });
+
+  it('converts content tabs nested inside list items and admonitions', () => {
+    const tree: MnRoot = {
+      type: 'root',
+      children: [
+        {
+          type: 'admonition',
+          admonitionType: 'note',
+          title: [{ type: 'text', value: '提示' }],
+          children: [
+            { type: 'html', value: `  ${TABS_START}` },
+            { type: 'html', value: `  ${TAB_ITEM}` },
+            {
+              type: 'paragraph',
+              children: [{ type: 'text', value: '=== "Windows"' }],
+            },
+            {
+              type: 'paragraph',
+              children: [{ type: 'text', value: 'win-body' }],
+            },
+            { type: 'html', value: `  ${TABS_END}` },
+          ],
+        },
+      ],
+    };
+
+    remarkContentTabs()(tree);
+    const adm = tree.children?.[0];
+    expect(adm?.type).toBe('admonition');
+    if (adm?.type !== 'admonition') throw new Error('expected admonition');
+    const nestedTabs = adm.children?.[0];
+    expect(nestedTabs?.type).toBe('tabs');
+    if (nestedTabs?.type !== 'tabs') throw new Error('expected tabs');
+    expect(nestedTabs.items[0]?.title).toEqual([
+      { type: 'text', value: 'Windows' },
+    ]);
+  });
 });

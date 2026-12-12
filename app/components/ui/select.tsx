@@ -77,11 +77,11 @@ export const SelectField = <T extends string>({
 
       <BaseSelect.Portal>
         <BaseSelect.Positioner
-          className="z-[80] outline-none"
+          className="z-popover outline-none"
           sideOffset={6}
           alignItemWithTrigger={false}
         >
-          <BaseSelect.Popup className="max-h-72 w-max min-w-[var(--anchor-width)] origin-[var(--transform-origin)] overflow-y-auto rounded-md border border-line bg-panel py-1 shadow-[0_10px_30px_rgba(15,23,42,0.12)] outline-none">
+          <BaseSelect.Popup className="max-h-72 w-max min-w-[var(--anchor-width)] origin-[var(--transform-origin)] overflow-y-auto rounded-md border border-line bg-panel py-1 shadow-[var(--shadow-popover)] outline-none">
             <BaseSelect.List className="outline-none">
               {options.map((option) => (
                 <BaseSelect.Item

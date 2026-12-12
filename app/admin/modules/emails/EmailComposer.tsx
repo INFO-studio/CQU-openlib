@@ -1,6 +1,6 @@
 import { KeyRound, Pencil, Send, ShieldCheck } from 'lucide-react';
 import type { FormEvent } from 'react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AdminError } from '~/admin/AdminShell';
 import {
   type EmailDetail,
@@ -40,6 +40,7 @@ export const EmailComposer = ({ draft, onSent, onUnauthorized }: Props) => {
   const [key, setKey] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
 
   const fail = (res: { message?: string }, fallback: string) => {
     if (res.message === 'unauthorized') onUnauthorized();
@@ -48,40 +49,50 @@ export const EmailComposer = ({ draft, onSent, onUnauthorized }: Props) => {
 
   const onRequest = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
-    const res = await requestApproval({
-      to: to.trim(),
-      subject: subject.trim(),
-      text,
-      ...(draft.inReplyTo ? { inReplyTo: draft.inReplyTo } : {}),
-    });
-    setBusy(false);
-    if (!res.success || !res.id) {
-      fail(res, '提交审批失败');
-      return;
+    try {
+      const res = await requestApproval({
+        to: to.trim(),
+        subject: subject.trim(),
+        text,
+        ...(draft.inReplyTo ? { inReplyTo: draft.inReplyTo } : {}),
+      });
+      if (!res.success || !res.id) {
+        fail(res, '提交审批失败');
+        return;
+      }
+      setPending({ id: res.id, expiresAt: res.expiresAt ?? null });
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    setPending({ id: res.id, expiresAt: res.expiresAt ?? null });
   };
 
   const onRelease = async (event: FormEvent) => {
     event.preventDefault();
-    if (busy || !pending) return;
+    if (busyRef.current || !pending) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
-    const res = await releaseEmail({ id: pending.id, key: key.trim() });
-    setBusy(false);
-    if (!res.success || !res.item) {
-      // A wrong key leaves the draft parked, so stay put and let them retype.
-      fail(res, '发送失败');
+    try {
+      const res = await releaseEmail({ id: pending.id, key: key.trim() });
+      if (!res.success || !res.item) {
+        // A wrong key leaves the draft parked, so stay put and let them retype.
+        fail(res, '发送失败');
+        setKey('');
+        return;
+      }
+      setText('');
       setKey('');
-      return;
+      setPending(null);
+      onSent(res.item);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
-    setText('');
-    setKey('');
-    setPending(null);
-    onSent(res.item);
   };
 
   // Once parked, the server holds the letter. Editing the fields here would

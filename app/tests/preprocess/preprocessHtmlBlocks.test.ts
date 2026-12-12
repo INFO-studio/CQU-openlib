@@ -49,4 +49,28 @@ describe('preprocessHtmlBlocks', () => {
     const input = '<center><img src="/assets/doc/a.png" alt="pic1"></center>';
     expect(preprocess(input)).toBe('![pic1](/assets/doc/a.png)\n');
   });
+
+  it('preserves leading indent of single-line HTML inside admonitions', () => {
+    const input = [
+      '!!! info "提示"',
+      '    <center>居中文字</center>',
+      '    后续正文',
+    ].join('\n');
+    const output = preprocess(input);
+    expect(output).toContain('<center>居中文字</center>\n\n后续正文');
+    // The admonition end marker must come AFTER 后续正文, not before <center>.
+    expect(output.indexOf('后续正文')).toBeLessThan(
+      output.indexOf('<!-- ADMONITION_END -->'),
+    );
+  });
+
+  it('does not swallow trailing content when <figure> is unclosed', () => {
+    const input = [
+      '<figure markdown="span">',
+      '正文一段',
+      '![pic](/assets/a.png)',
+      '正文二段',
+    ].join('\n');
+    expect(preprocess(input)).toBe(input);
+  });
 });

@@ -10,6 +10,8 @@ export type UploadProgress = {
   phase: 'idle' | 'upload' | 'submit';
   fileIndex: number;
   fileTotal: number;
+  /** Current file upload ratio in [0, 1]. */
+  fileProgress?: number;
 };
 
 type TokenResponse = {
@@ -53,14 +55,19 @@ const readErrorMessage = async (res: Response, fallback: string) => {
   return fallback;
 };
 
+const UPLOAD_TIMEOUT_MS = 120_000;
+const PROGRESS_THROTTLE_MS = 80;
+
 /** Mint one Qiniu upload token from our API. */
 export const mintStagingToken = async (
   filename: string,
+  signal?: AbortSignal,
 ): Promise<{ token: string; key: string; uploadHost: string }> => {
   const res = await fetch(apiUrl('/staging/token'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ filename }),
+    signal,
   });
   if (!res.ok) {
     throw new Error(
@@ -79,10 +86,15 @@ export const uploadToQiniu = (
   file: File,
   minted: { token: string; key: string; uploadHost: string },
   onFileProgress?: (ratio: number) => void,
+  signal?: AbortSignal,
 ): Promise<StagingFileRef> =>
   new Promise((resolve, reject) => {
     if (file.size > MAX_UPLOAD_BYTES) {
       reject(new Error(oversizeMessage(file)));
+      return;
+    }
+    if (signal?.aborted) {
+      reject(new Error(`上传「${file.name}」已取消`));
       return;
     }
 
@@ -92,12 +104,18 @@ export const uploadToQiniu = (
     body.append('file', file);
 
     const xhr = new XMLHttpRequest();
+    const onAbort = () => xhr.abort();
+    const cleanup = () => signal?.removeEventListener('abort', onAbort);
+    signal?.addEventListener('abort', onAbort, { once: true });
+
     xhr.open('POST', minted.uploadHost);
+    xhr.timeout = UPLOAD_TIMEOUT_MS;
     xhr.upload.onprogress = (ev) => {
       if (!ev.lengthComputable || ev.total <= 0) return;
       onFileProgress?.(Math.min(1, ev.loaded / ev.total));
     };
     xhr.onload = () => {
+      cleanup();
       if (xhr.status >= 200 && xhr.status < 300) {
         onFileProgress?.(1);
         resolve({ key: minted.key, name: file.name, size: file.size });
@@ -105,8 +123,18 @@ export const uploadToQiniu = (
       }
       reject(new Error(`上传「${file.name}」失败（${xhr.status}）`));
     };
-    xhr.onerror = () => reject(new Error(`上传「${file.name}」网络错误`));
-    xhr.onabort = () => reject(new Error(`上传「${file.name}」已取消`));
+    xhr.onerror = () => {
+      cleanup();
+      reject(new Error(`上传「${file.name}」网络错误`));
+    };
+    xhr.ontimeout = () => {
+      cleanup();
+      reject(new Error(`上传「${file.name}」超时，请稍后重试`));
+    };
+    xhr.onabort = () => {
+      cleanup();
+      reject(new Error(`上传「${file.name}」已取消`));
+    };
     xhr.send(body);
   });
 
@@ -116,27 +144,47 @@ export const uploadToQiniu = (
 export const uploadFilesSerially = async (
   files: File[],
   onProgress?: (progress: UploadProgress) => void,
+  signal?: AbortSignal,
 ): Promise<StagingFileRef[]> => {
   const total = files.length;
   if (total === 0) return [];
 
   const results: StagingFileRef[] = [];
   for (let i = 0; i < total; i += 1) {
-    const file = files[i];
+    const file = files[i]!;
     onProgress?.({
       phase: 'upload',
       fileIndex: i + 1,
       fileTotal: total,
+      fileProgress: 0,
     });
 
-    const minted = await mintStagingToken(file.name);
-    const ref = await uploadToQiniu(file, minted, () => {
-      onProgress?.({
-        phase: 'upload',
-        fileIndex: i + 1,
-        fileTotal: total,
-      });
-    });
+    const minted = await mintStagingToken(file.name, signal);
+    let lastPercent = 0;
+    let lastReportAt = 0;
+    const ref = await uploadToQiniu(
+      file,
+      minted,
+      (ratio) => {
+        const percent = Math.round(ratio * 100);
+        const now = Date.now();
+        if (
+          percent !== 100 &&
+          (percent === lastPercent || now - lastReportAt < PROGRESS_THROTTLE_MS)
+        ) {
+          return;
+        }
+        lastPercent = percent;
+        lastReportAt = now;
+        onProgress?.({
+          phase: 'upload',
+          fileIndex: i + 1,
+          fileTotal: total,
+          fileProgress: ratio,
+        });
+      },
+      signal,
+    );
     results.push(ref);
   }
 
@@ -149,11 +197,13 @@ export type SubmitFormResult = { id: string };
 export const submitForm = async <TPayload>(
   type: string,
   payload: TPayload,
+  signal?: AbortSignal,
 ): Promise<SubmitFormResult> => {
   const res = await fetch(apiUrl('/form'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ type, payload }),
+    signal,
   });
   if (!res.ok) {
     throw new Error(await readErrorMessage(res, `提交失败（${res.status}）`));
@@ -175,12 +225,13 @@ export const submitFormWithFiles = async <TPayload>(opts: {
   files: File[];
   buildPayload: (uploaded: StagingFileRef[]) => TPayload;
   onProgress?: (progress: UploadProgress) => void;
+  signal?: AbortSignal;
 }): Promise<SubmitFormResult> => {
-  const { type, files, buildPayload, onProgress } = opts;
+  const { type, files, buildPayload, onProgress, signal } = opts;
   const fileTotal = files.length;
 
   const uploaded =
-    fileTotal === 0 ? [] : await uploadFilesSerially(files, onProgress);
+    fileTotal === 0 ? [] : await uploadFilesSerially(files, onProgress, signal);
 
   onProgress?.({
     phase: 'submit',
@@ -188,5 +239,5 @@ export const submitFormWithFiles = async <TPayload>(opts: {
     fileTotal,
   });
 
-  return submitForm(type, buildPayload(uploaded));
+  return submitForm(type, buildPayload(uploaded), signal);
 };

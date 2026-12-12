@@ -103,12 +103,27 @@ const clampCount = (raw: string): number => {
   return Math.min(MAX_BOOKS, Math.floor(n));
 };
 
-const resizeBooks = (books: BookDraft[], count: number): BookDraft[] => [
-  ...books.slice(0, count),
-  ...Array.from({ length: Math.max(0, count - books.length) }, () =>
-    emptyBook(),
-  ),
-];
+const normalizeBook = (raw: unknown): BookDraft => {
+  const base = emptyBook();
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+  const record = raw as Record<string, unknown>;
+  return Object.fromEntries(
+    Object.entries(base).map(([key, fallback]) => [
+      key,
+      typeof record[key] === 'string' ? record[key] : fallback,
+    ]),
+  ) as BookDraft;
+};
+
+const resizeBooks = (books: unknown, count: number): BookDraft[] => {
+  const list = Array.isArray(books) ? books.map(normalizeBook) : [];
+  return [
+    ...list.slice(0, count),
+    ...Array.from({ length: Math.max(0, count - list.length) }, () =>
+      emptyBook(),
+    ),
+  ];
+};
 
 export const TextbookForm = () => {
   const { values, setField, setValues, clear } = useFormDraft({
@@ -139,6 +154,11 @@ export const TextbookForm = () => {
         bookCount: String(count),
         books: resizeBooks(prev.books ?? [], count),
       }));
+      setFiles((prev) =>
+        Object.fromEntries(
+          Object.entries(prev).filter(([key]) => Number(key) < count),
+        ),
+      );
     },
     [setValues],
   );
@@ -151,6 +171,9 @@ export const TextbookForm = () => {
           (book, i) => (i === index ? { ...book, [key]: value } : book),
         ),
       }));
+      if (key === 'hasHd' && value === 'no') {
+        setFiles((prev) => ({ ...prev, [index]: null }));
+      }
     },
     [setValues],
   );

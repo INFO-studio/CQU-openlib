@@ -9,7 +9,9 @@ import { DocBaseContext } from '~/contexts/DocBaseContext';
 import { useDeferredFlag } from '~/hooks/useDeferredFlag';
 import { useHashScroll } from '~/hooks/useHashScroll';
 import { useTitle } from '~/hooks/useTitle';
+import { extractDescriptionFromAst } from '~/lib/docDescription';
 import { titleFromNav, titleFromPath } from '~/lib/nav';
+import { isNoindexPath } from '~/lib/pageMeta';
 import { cleanPath, decodePathname } from '~/lib/paths';
 import { type DocProcessor, docAstQueryOptions } from '~/queries/doc';
 import { useNavIndex } from '~/queries/nav';
@@ -106,7 +108,38 @@ const DocPage = ({ splat }: DocPageProps) => {
   }, [file, hasH1, linkTitle]);
   const documentTitle =
     frontmatter.title === undefined ? title : frontmatter.title;
-  useTitle(shouldRedirect ? undefined : documentTitle, frontmatter.description);
+  const isMissingDoc = isSuccess && file === null;
+  const isPlaceholder = Boolean(frontmatter.placeholder);
+  const resolvedDescription = useMemo(() => {
+    if (isMissingDoc) return '没有找到对应的 CQU-openlib 页面。';
+    if (frontmatter.description) return frontmatter.description;
+    if (!file || isPlaceholder) return undefined;
+    return extractDescriptionFromAst(file.ast, documentTitle);
+  }, [
+    documentTitle,
+    file,
+    frontmatter.description,
+    isMissingDoc,
+    isPlaceholder,
+  ]);
+  const resolvedRobots = (() => {
+    if (isMissingDoc || isNoindexPath(pathname)) return 'noindex, nofollow';
+    if (isPlaceholder) return 'noindex, follow';
+    return 'index, follow';
+  })();
+  useTitle(
+    shouldRedirect || isPending
+      ? undefined
+      : isMissingDoc
+        ? '未找到页面'
+        : documentTitle,
+    resolvedDescription,
+    {
+      robots: resolvedRobots,
+      ogType: pathname === '/' ? 'website' : 'article',
+      updated: frontmatter.updated,
+    },
+  );
 
   useHashScroll(isSuccess && Boolean(file));
 

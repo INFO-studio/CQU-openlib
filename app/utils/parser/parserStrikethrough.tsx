@@ -1,7 +1,7 @@
 import type { MnStrikethrough } from '~/types/mdast';
-import parser from '~/utils/parser/index';
+import { renderNodes } from '~/utils/parser/index';
 
 const parserStrikethrough = (mn: MnStrikethrough) => (
-  <del className="text-muted line-through">{mn.children?.map(parser)}</del>
+  <del className="text-muted line-through">{renderNodes(mn.children)}</del>
 );
 export default parserStrikethrough;

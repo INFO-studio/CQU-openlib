@@ -209,69 +209,77 @@ const NextDeparture = ({
           >
             {departureStop?.stop ?? direction.from} → {direction.to}
           </h2>
+          <span className="sr-only" aria-live="polite" aria-atomic="true">
+            当前线路：{departureStop?.stop ?? direction.from} 开往{' '}
+            {direction.to}
+          </span>
         </div>
         <time className="font-mono text-xs text-muted tabular-nums">
           当前 {clockLabel(clock.minutes)}
         </time>
       </div>
-      <div
-        className={cn(
-          'mt-3 grid gap-3',
-          visible.length > 1 && 'sm:grid-cols-2',
-        )}
-        aria-live="polite"
-        aria-atomic="true"
-      >
-        {visible.map(({ trip, dayOffset, minutesUntil }, index) => {
-          const departure = trip.stops[stopIndex];
-          if (!departure) return null;
-          return (
-            <article
-              key={[dayOffset, trip.id].join('-')}
-              className={cn(
-                'relative overflow-hidden rounded-lg px-4 py-4 sm:px-5',
-                index === 0 ? 'bg-primary text-paper' : 'bg-primary-soft',
-              )}
-            >
-              <div className="flex items-start justify-between gap-3">
+      {visible.length === 0 ? (
+        <p className="mt-3 mb-0 rounded-lg border border-line bg-panel px-4 py-5 text-sm text-muted">
+          近 14 天内暂无该方向班次，请查看下方全部班次表。
+        </p>
+      ) : (
+        <div
+          className={cn(
+            'mt-3 grid gap-3',
+            visible.length > 1 && 'sm:grid-cols-2',
+          )}
+        >
+          {visible.map(({ trip, dayOffset, minutesUntil }, index) => {
+            const departure = trip.stops[stopIndex];
+            if (!departure) return null;
+            return (
+              <article
+                key={[dayOffset, trip.id].join('-')}
+                className={cn(
+                  'relative overflow-hidden rounded-lg px-4 py-4 sm:px-5',
+                  index === 0 ? 'bg-primary text-paper' : 'bg-primary-soft',
+                )}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <p
+                    className={cn(
+                      'm-0 text-[0.68rem] font-semibold tracking-[0.12em] uppercase',
+                      index === 0 ? 'text-paper' : 'text-muted',
+                    )}
+                  >
+                    {index === 0 ? '下一班' : '随后一班'}
+                  </p>
+                  <span
+                    className={cn(
+                      'text-[0.68rem] font-semibold',
+                      index === 0 ? 'text-paper' : 'text-primary',
+                    )}
+                  >
+                    {formatBusDay(dayOffset, clock.dayOfWeek)} ·{' '}
+                    {countdownLabel(minutesUntil)}
+                  </span>
+                </div>
+                <time
+                  className={cn(
+                    'mt-4 block font-mono text-[2.45rem] leading-none font-semibold tracking-[-0.05em] tabular-nums sm:text-[2.9rem]',
+                    index === 0 ? 'text-paper' : 'text-ink',
+                  )}
+                >
+                  {departure.time}
+                </time>
                 <p
                   className={cn(
-                    'm-0 text-[0.68rem] font-semibold tracking-[0.12em] uppercase',
+                    'mt-2 mb-0 text-xs',
                     index === 0 ? 'text-paper' : 'text-muted',
                   )}
                 >
-                  {index === 0 ? '下一班' : '随后一班'}
+                  {departure.stop}发车
                 </p>
-                <span
-                  className={cn(
-                    'text-[0.68rem] font-semibold',
-                    index === 0 ? 'text-paper' : 'text-primary',
-                  )}
-                >
-                  {formatBusDay(dayOffset, clock.dayOfWeek)} ·{' '}
-                  {countdownLabel(minutesUntil)}
-                </span>
-              </div>
-              <time
-                className={cn(
-                  'mt-4 block font-mono text-[2.45rem] leading-none font-semibold tracking-[-0.05em] tabular-nums sm:text-[2.9rem]',
-                  index === 0 ? 'text-paper' : 'text-ink',
-                )}
-              >
-                {departure.time}
-              </time>
-              <p
-                className={cn(
-                  'mt-2 mb-0 text-xs',
-                  index === 0 ? 'text-paper' : 'text-muted',
-                )}
-              >
-                {departure.stop}发车
-              </p>
-            </article>
-          );
-        })}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
       {recent ? (
         <p className="mt-2 mb-0 text-right text-xs text-muted">
           <span className="mr-2">刚刚发车</span>

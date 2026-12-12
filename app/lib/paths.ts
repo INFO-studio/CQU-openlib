@@ -35,15 +35,16 @@ export type NavTarget =
   | { to: '/$'; params: { _splat: string }; hash?: string };
 
 export const toNavTarget = (path: string): NavTarget => {
-  const decodedPath = decodePathname(path);
-  const hashIndex = decodedPath.indexOf('#');
-  const hash =
-    hashIndex >= 0 ? decodedPath.slice(hashIndex + 1) || undefined : undefined;
+  const hashIndex = path.indexOf('#');
+  const rawHash = hashIndex >= 0 ? path.slice(hashIndex + 1) : '';
+  const hash = rawHash ? decodePathname(rawHash) : undefined;
   const hashTarget = hash ? { hash } : {};
-  const pathWithoutHash =
-    hashIndex >= 0 ? decodedPath.slice(0, hashIndex) : decodedPath;
-  const [pathname, query = ''] = pathWithoutHash.split('?', 2);
-  const clean = cleanPath(pathname);
+  const pathWithoutHash = hashIndex >= 0 ? path.slice(0, hashIndex) : path;
+  const queryIndex = pathWithoutHash.indexOf('?');
+  const rawPathname =
+    queryIndex >= 0 ? pathWithoutHash.slice(0, queryIndex) : pathWithoutHash;
+  const query = queryIndex >= 0 ? pathWithoutHash.slice(queryIndex + 1) : '';
+  const clean = cleanPath(decodePathname(rawPathname));
   if (clean === '/') return { to: '/', ...hashTarget };
   if (clean === '/map') {
     const params = new URLSearchParams(query);

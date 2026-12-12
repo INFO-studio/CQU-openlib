@@ -50,7 +50,7 @@ export const CopyJsonButton = ({ value }: Props) => {
       onClick={() => void onCopy()}
       style={copied ? { color: statusTone('completed') } : undefined}
       className={cn(
-        'relative z-10 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded transition-colors',
+        'relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded transition-colors',
         failed
           ? 'text-error'
           : copied

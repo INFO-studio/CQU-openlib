@@ -21,7 +21,7 @@ const MapPageHeader = ({
   campusId: CampusId;
   onCampusChange: (campusId: CampusId) => void;
 }) => (
-  <header className="relative z-30 flex h-[3.5rem] items-center gap-3 border-b border-line bg-panel px-3 max-md:h-[3.25rem] md:px-4">
+  <header className="flex h-[3.5rem] items-center gap-3 border-b border-line bg-panel px-3 max-md:h-[3.25rem] md:px-4">
     <h1 className="m-0 shrink-0 font-display text-lg font-semibold leading-tight">
       校园地图
     </h1>

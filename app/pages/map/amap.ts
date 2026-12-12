@@ -1,7 +1,7 @@
 import { apiUrl } from '~/lib/apiBase';
 
 const AMAP_SCRIPT_ID = 'cqu-openlib-amap-sdk';
-const AMAP_CALLBACK = '__cquOpenlibAmapReady';
+const AMAP_CALLBACK_PREFIX = '__cquOpenlibAmapReady_';
 const AMAP_LOAD_TIMEOUT_MS = 15_000;
 
 /** 高德一律 [经度, 纬度]，和百度的 Point 对象不同。 */
@@ -87,7 +87,6 @@ declare global {
   interface Window {
     AMap?: AmapApi;
     _AMapSecurityConfig?: { serviceHost: string };
-    __cquOpenlibAmapReady?: () => void;
   }
 }
 
@@ -98,6 +97,7 @@ declare global {
 const SERVICE_HOST = apiUrl('/_AMapService');
 
 let sdkPromise: Promise<AmapApi> | null = null;
+let loadSeq = 0;
 
 /** key 永远会出现在 SDK 的 script URL 里，靠控制台域名白名单保护，藏不住。 */
 export const loadAmap = (key: string): Promise<AmapApi> => {
@@ -105,28 +105,42 @@ export const loadAmap = (key: string): Promise<AmapApi> => {
   if (sdkPromise) return sdkPromise;
 
   sdkPromise = new Promise<AmapApi>((resolve, reject) => {
+    const seq = ++loadSeq;
+    const callbackName = `${AMAP_CALLBACK_PREFIX}${seq}`;
+    const globals = window as unknown as Record<
+      string,
+      (() => void) | undefined
+    >;
     let settled = false;
+    const script = document.createElement('script');
+
     const timeout = window.setTimeout(() => {
       fail('高德地图 SDK 加载超时');
     }, AMAP_LOAD_TIMEOUT_MS);
-    const clearPending = () => {
-      window.clearTimeout(timeout);
-      delete window.__cquOpenlibAmapReady;
-    };
+
     const fail = (message: string) => {
       if (settled) return;
       settled = true;
-      clearPending();
-      document.getElementById(AMAP_SCRIPT_ID)?.remove();
+      window.clearTimeout(timeout);
+      // Leave a silent self-cleaning no-op so a late-arriving script neither
+      // throws an uncaught TypeError nor collides with a subsequent retry.
+      globals[callbackName] = () => {
+        delete globals[callbackName];
+      };
+      script.remove();
       sdkPromise = null;
       reject(new Error(message));
     };
 
-    window.__cquOpenlibAmapReady = () => {
-      if (settled) return;
+    globals[callbackName] = () => {
+      if (settled) {
+        delete globals[callbackName];
+        return;
+      }
       if (window.AMap) {
         settled = true;
-        clearPending();
+        window.clearTimeout(timeout);
+        delete globals[callbackName];
         resolve(window.AMap);
       } else {
         fail('高德地图 SDK 已响应，但没有提供地图对象');
@@ -136,10 +150,9 @@ export const loadAmap = (key: string): Promise<AmapApi> => {
     // 2021-12 之后申请的 key 都要配安全密钥，且必须在 SDK 之前挂上，晚了不生效。
     window._AMapSecurityConfig = { serviceHost: SERVICE_HOST };
 
-    const script = document.createElement('script');
-    script.id = AMAP_SCRIPT_ID;
+    script.id = `${AMAP_SCRIPT_ID}-${seq}`;
     script.async = true;
-    script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}&callback=${AMAP_CALLBACK}`;
+    script.src = `https://webapi.amap.com/maps?v=2.0&key=${encodeURIComponent(key)}&callback=${callbackName}`;
     script.onerror = () => fail('高德地图 SDK 加载失败');
     document.head.appendChild(script);
   });

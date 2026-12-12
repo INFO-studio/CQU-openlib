@@ -35,6 +35,11 @@ export default defineConfig({
     spacing,
     height,
     minHeight,
+    zIndex: {
+      sticky: '100',
+      modal: '200',
+      popover: '300',
+    },
     boxShadow: {
       'rail-active': 'inset 2px 0 0 var(--c-primary)',
       'chip-outline': 'inset 0 0 0 1px var(--c-icon)',
@@ -79,7 +84,7 @@ export default defineConfig({
     },
   },
   shortcuts: {
-    'docs-prose': 'flex flex-col gap-[0.35rem]',
+    'docs-prose': 'flex flex-col gap-[0.35rem] break-words',
     'docs-title-row':
       'mb-2 flex items-center gap-2 [&>h1]:m-0 [&>h1]:min-w-0 [&>h1]:flex-1 [&>button]:shrink-0 [&>button]:self-center',
     /* Homepage variant: same row as title, but the manual link sits on the right. */

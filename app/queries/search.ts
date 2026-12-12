@@ -20,11 +20,17 @@ export const findExactCourseCodes = async (
   const bucket = courseCodeBucket(code);
   let chunk = codeChunks.get(bucket);
   if (!chunk) {
-    chunk = fetch(`/search/codes/${bucket}.json`).then(async (response) => {
-      if (response.status === 404) return {};
-      if (!response.ok) throw new Error(`course code chunk ${response.status}`);
-      return (await response.json()) as CourseCodeSearchChunk;
-    });
+    chunk = fetch(`/search/codes/${bucket}.json`)
+      .then(async (response) => {
+        if (response.status === 404) return {};
+        if (!response.ok)
+          throw new Error(`course code chunk ${response.status}`);
+        return (await response.json()) as CourseCodeSearchChunk;
+      })
+      .catch((error) => {
+        codeChunks.delete(bucket);
+        throw error;
+      });
     codeChunks.set(bucket, chunk);
   }
   return (await chunk)[code] ?? [];

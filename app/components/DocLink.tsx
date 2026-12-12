@@ -12,6 +12,8 @@ type Props = {
   /** Marks the current page for scroll-into-view helpers. */
   'data-active'?: 'true';
   'aria-current'?: 'page';
+  id?: string;
+  tabIndex?: number;
 };
 
 /** Soft navigation: client route change + content reload (no full page refresh). */
@@ -23,6 +25,8 @@ const DocLink = ({
   replace = false,
   'data-active': dataActive,
   'aria-current': ariaCurrent,
+  id,
+  tabIndex,
 }: Props) => {
   const navigate = useNavigate();
   const href = cleanPath(path);
@@ -74,6 +78,8 @@ const DocLink = ({
       onClick={onClick}
       data-active={dataActive}
       aria-current={ariaCurrent}
+      id={id}
+      tabIndex={tabIndex}
     >
       {children}
     </a>

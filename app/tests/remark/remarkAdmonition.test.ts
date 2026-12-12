@@ -69,6 +69,38 @@ describe('extractTitle', () => {
     extractTitle(nodes);
     expect(nodes[0]).toEqual({ type: 'text', value: '!!! note "你好世界"' });
   });
+
+  it('extracts pure non-text titles such as a single link or inlineCode', () => {
+    const link: Mn = {
+      type: 'link',
+      url: '/form/group',
+      title: null,
+      children: [{ type: 'text', value: '表单' }],
+    };
+    expect(
+      extractTitle([
+        { type: 'text', value: '!!! note "' },
+        link,
+        { type: 'text', value: '"' },
+      ]),
+    ).toEqual([link]);
+    expect(
+      extractTitle([
+        { type: 'text', value: '!!! note "' },
+        { type: 'inlineCode', value: 'foo' },
+        { type: 'text', value: '"' },
+      ]),
+    ).toEqual([{ type: 'inlineCode', value: 'foo' }]);
+  });
+
+  it('slices split text nodes accurately without global quoteStart offset drift', () => {
+    expect(
+      extractTitle([
+        { type: 'text', value: '!!! note "' },
+        { type: 'text', value: '短标题"' },
+      ]),
+    ).toEqual([{ type: 'text', value: '短标题' }]);
+  });
 });
 
 describe('remarkAdmonition', () => {
@@ -158,6 +190,40 @@ describe('remarkAdmonition', () => {
       collapse: 'open',
       title: [{ type: 'text', value: 'PTA' }],
     });
+  });
+
+  it('converts titleless admonitions (!!! note) with empty title array', () => {
+    const tree: MnRoot = {
+      type: 'root',
+      children: [
+        { type: 'html', value: ADMONITION_START },
+        {
+          type: 'paragraph',
+          children: [{ type: 'text', value: '!!! note' }],
+        },
+        {
+          type: 'paragraph',
+          children: [{ type: 'text', value: 'body' }],
+        },
+        { type: 'html', value: ADMONITION_END },
+      ],
+    };
+
+    remarkAdmonition()(tree);
+
+    expect(tree.children).toEqual([
+      {
+        type: 'admonition',
+        admonitionType: 'note',
+        title: [],
+        children: [
+          {
+            type: 'paragraph',
+            children: [{ type: 'text', value: 'body' }],
+          },
+        ],
+      },
+    ]);
   });
 
   it('collapses one nested in a list item, indent and all', () => {

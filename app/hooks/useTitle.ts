@@ -1,8 +1,23 @@
+import { useRouterState } from '@tanstack/react-router';
 import { useEffect } from 'react';
-import { canonicalUrl, defaultDescription, formatTitle } from '~/lib/pageMeta';
-import { decodePathname } from '~/lib/paths';
+import {
+  canonicalUrl,
+  defaultDescription,
+  formatTitle,
+  isNoindexPath,
+  SITE_IMAGE,
+  SITE_LOCALE,
+  SITE_TITLE,
+} from '~/lib/pageMeta';
+import { cleanPath, decodePathname } from '~/lib/paths';
 
 export { formatTitle } from '~/lib/pageMeta';
+
+export type UseTitleOptions = {
+  robots?: string;
+  ogType?: 'website' | 'article';
+  updated?: string;
+};
 
 const metaElement = (selector: string): HTMLMetaElement => {
   const existing = document.head.querySelector<HTMLMetaElement>(selector);
@@ -16,6 +31,10 @@ const metaElement = (selector: string): HTMLMetaElement => {
 
 const setMeta = (selector: string, attribute: string, value: string) => {
   metaElement(selector).setAttribute(attribute, value);
+};
+
+const removeMeta = (selector: string) => {
+  document.head.querySelector(selector)?.remove();
 };
 
 const canonicalElement = (): HTMLLinkElement => {
@@ -36,23 +55,44 @@ const setCanonical = (href: string) => {
 export const useTitle = (
   title: string | null | undefined,
   description?: string,
+  options?: UseTitleOptions,
 ): void => {
-  const pathname =
-    typeof window === 'undefined'
-      ? '/'
-      : decodePathname(window.location.pathname);
+  const pathname = useRouterState({
+    select: (state) => cleanPath(decodePathname(state.location.pathname)),
+  });
+  const robots = options?.robots;
+  const ogType = options?.ogType;
+  const updated = options?.updated;
+
   useEffect(() => {
     if (title === undefined) return;
     const formatted = formatTitle(title);
     const resolvedDescription = description ?? defaultDescription(title);
     const canonical = canonicalUrl(pathname);
+    const resolvedRobots =
+      robots ??
+      (isNoindexPath(pathname) ? 'noindex, nofollow' : 'index, follow');
+    const resolvedOgType = ogType ?? 'website';
+
     document.title = formatted;
     setMeta('meta[name="description"]', 'content', resolvedDescription);
+    setMeta('meta[name="robots"]', 'content', resolvedRobots);
     setMeta('meta[property="og:title"]', 'content', formatted);
     setMeta('meta[property="og:description"]', 'content', resolvedDescription);
-    setMeta('meta[property="og:type"]', 'content', 'website');
+    setMeta('meta[property="og:type"]', 'content', resolvedOgType);
     setMeta('meta[property="og:url"]', 'content', canonical);
+    setMeta('meta[property="og:site_name"]', 'content', SITE_TITLE);
+    setMeta('meta[property="og:locale"]', 'content', SITE_LOCALE);
+    setMeta('meta[property="og:image"]', 'content', SITE_IMAGE);
     setMeta('meta[name="twitter:card"]', 'content', 'summary');
+    setMeta('meta[name="twitter:title"]', 'content', formatted);
+    setMeta('meta[name="twitter:description"]', 'content', resolvedDescription);
+    setMeta('meta[name="twitter:image"]', 'content', SITE_IMAGE);
+    if (resolvedOgType === 'article' && updated) {
+      setMeta('meta[property="article:modified_time"]', 'content', updated);
+    } else {
+      removeMeta('meta[property="article:modified_time"]');
+    }
     setCanonical(canonical);
-  }, [description, pathname, title]);
+  }, [description, ogType, pathname, robots, title, updated]);
 };

@@ -45,16 +45,23 @@ const parseAttrBody = (raw: string): ParsedAttrs => {
   return out;
 };
 
-const applyAttrs = (target: AttrTarget, attrs: ParsedAttrs) => {
-  if (attrs.className) {
-    target.className = target.className
+const applyAttrs = (target: AttrTarget, attrs: ParsedAttrs): AttrTarget => {
+  const className = attrs.className
+    ? target.className
       ? `${target.className} ${attrs.className}`
-      : attrs.className;
+      : attrs.className
+    : target.className;
+  const base = {
+    ...target,
+    ...(className ? { className } : {}),
+    ...(attrs.id ? { id: attrs.id } : {}),
+  };
+  if (base.type === 'link') {
+    return attrs.download !== undefined
+      ? { ...base, download: attrs.download }
+      : base;
   }
-  if (attrs.download !== undefined && target.type === 'link') {
-    target.download = attrs.download;
-  }
-  if (attrs.preview && target.type === 'image') target.preview = true;
+  return attrs.preview ? { ...base, preview: true } : base;
 };
 
 const isText = (n: Mn): n is MnText => n.type === 'text';
@@ -76,7 +83,7 @@ const consumeAttrLists = (children: Mn[]): Mn[] => {
       if (!prev || !isAttrTarget(prev)) break;
       const match = value.match(ATTR_LIST_RE);
       if (!match) break;
-      applyAttrs(prev, parseAttrBody(match[1] ?? ''));
+      out[out.length - 1] = applyAttrs(prev, parseAttrBody(match[1] ?? ''));
       value = value.slice(match[0].length);
     }
 
@@ -89,11 +96,14 @@ const consumeAttrLists = (children: Mn[]): Mn[] => {
 const walk = (nodes?: Mn[]): Mn[] =>
   (nodes ?? []).map((node) => {
     if (node.type === 'tabs' || node.type === 'collapseGroup') {
-      for (const item of node.items) {
-        item.title = consumeAttrLists(walk(item.title));
-        item.children = consumeAttrLists(walk(item.children));
-      }
-      return node;
+      return {
+        ...node,
+        items: node.items.map((item) => ({
+          ...item,
+          title: consumeAttrLists(walk(item.title)),
+          children: consumeAttrLists(walk(item.children)),
+        })),
+      };
     }
 
     if (!('children' in node) || !node.children) return node;

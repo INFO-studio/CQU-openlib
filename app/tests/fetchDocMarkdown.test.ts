@@ -119,4 +119,20 @@ describe('fetchDocMarkdown', () => {
       '/doc/life/未收录/index.md',
     ]);
   });
+
+  it('throws on 5xx or non-404 HTTP errors instead of caching null as not found', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response('Bad Gateway', {
+          status: 502,
+          headers: { 'content-type': 'text/plain' },
+        }),
+      ),
+    );
+
+    await expect(fetchDocMarkdown('academic')).rejects.toThrow(
+      '文档请求失败（HTTP 502）',
+    );
+  });
 });

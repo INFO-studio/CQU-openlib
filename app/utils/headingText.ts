@@ -10,7 +10,7 @@ export const textFromChildren = (children?: Mn[]): string => {
   if (!children) return '';
   return children
     .map((c) => {
-      if (c.type === 'text') return c.value ?? '';
+      if (c.type === 'text' || c.type === 'inlineCode') return c.value ?? '';
       if ('children' in c && Array.isArray(c.children)) {
         return textFromChildren(c.children as Mn[]);
       }

@@ -8,4 +8,5 @@ export type MnLink = {
   /** MkDocs `{:download}` / `{:download="name"}`. */
   download?: string | true;
   className?: string;
+  id?: string;
 };

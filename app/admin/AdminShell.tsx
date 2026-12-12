@@ -37,7 +37,7 @@ import { colors } from '~/theme/colors';
  * regardless of the reader's theme, so the console borrows the product's
  * colours instead of inventing its own.
  */
-const SURFACE = 'theme-dark min-h-screen bg-paper font-sans text-ink';
+const SURFACE = 'theme-dark min-h-dvh bg-paper font-sans text-ink';
 
 const MODULE_ICONS: Record<string, LucideIcon> = {
   submissions: Inbox,
@@ -65,7 +65,7 @@ export const AdminShell = ({
       {/* Phone: one sticky row of equal tabs. All destinations fit without a
           drawer; every child is `shrink-0` or `min-w-0` so labels do not
           squeeze into each other before the row needs to scroll. */}
-      <aside className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-panel px-3 py-2 md:h-screen md:flex-col md:items-stretch md:gap-6 md:border-b-0 md:border-r md:px-3 md:py-5">
+      <aside className="sticky top-0 z-sticky flex items-center gap-2 border-b border-line bg-panel px-3 py-2 md:h-dvh md:flex-col md:items-stretch md:gap-6 md:border-b-0 md:border-r md:px-3 md:py-5">
         <div className="flex shrink-0 items-center gap-2.5 md:px-1.5">
           <span
             className="grid h-8 w-8 shrink-0 place-items-center"
@@ -191,20 +191,20 @@ const FlowHelp = () => (
     <Dialog.Trigger
       type="button"
       aria-label="操作说明"
-      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-icon outline-none transition-colors hover:bg-mist hover:text-icon-strong focus-visible:bg-mist"
+      className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-icon transition-colors hover:bg-mist hover:text-icon-strong focus-visible:bg-mist"
     >
       <CircleHelp size={18} aria-hidden />
     </Dialog.Trigger>
     <Dialog.Portal>
-      <Dialog.Backdrop className="fixed inset-0 z-60 bg-backdrop" />
-      <Dialog.Popup className="theme-dark fixed top-1/2 left-1/2 z-61 max-h-[calc(100vh-2rem)] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-line bg-panel p-4 text-ink shadow-2xl outline-none">
+      <Dialog.Backdrop className="fixed inset-0 z-modal bg-backdrop" />
+      <Dialog.Popup className="theme-dark fixed top-1/2 left-1/2 z-modal max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-line bg-panel p-4 text-ink shadow-2xl outline-none">
         <div className="flex items-center gap-2">
           <Dialog.Title className="m-0 flex-1 font-display text-lg font-semibold">
             操作说明
           </Dialog.Title>
           <Dialog.Close
             aria-label="关闭"
-            className="grid h-8 w-8 place-items-center rounded-lg text-icon outline-none transition-colors hover:bg-mist hover:text-icon-strong"
+            className="grid h-8 w-8 place-items-center rounded-lg text-icon transition-colors hover:bg-mist hover:text-icon-strong"
           >
             <X size={16} aria-hidden />
           </Dialog.Close>
@@ -349,7 +349,9 @@ export const AdminGate = ({ onEntered }: GateProps) => {
     const localCode = canonicalLocalCode(local);
     const groupCode = canonicalGroupCode(group);
     if (!localCode || !groupCode) {
-      setError(localCode ? '账号或本地码不正确' : '本地码需要 8 位数字或字母');
+      setError(
+        localCode ? '群码需要 4 位数字或字母' : '本地码需要 8 位数字或字母',
+      );
       return;
     }
     setError(null);
@@ -393,7 +395,7 @@ export const AdminGate = ({ onEntered }: GateProps) => {
 
   return (
     <div
-      className="grid min-h-screen place-items-center px-4 py-8"
+      className="grid min-h-dvh place-items-center px-4 py-8"
       style={{
         backgroundImage: `radial-gradient(900px 480px at 50% -10%, ${colors.mist}, transparent 60%)`,
       }}
@@ -539,6 +541,20 @@ export const AdminGate = ({ onEntered }: GateProps) => {
                 className="mt-4 w-full rounded-lg bg-primary px-4 py-2.5 font-semibold text-paper transition-opacity disabled:opacity-50"
               >
                 {busy === 'enter' ? '校验中…' : '进入'}
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(busy)}
+                onClick={() => {
+                  writeLocalCode('');
+                  setLocal('');
+                  setGroup('');
+                  setError(null);
+                  setStep({ kind: 'choose' });
+                }}
+                className="mt-2 w-full rounded-lg border border-line px-4 py-2.5 text-[0.9rem] text-muted transition-colors hover:bg-mist hover:text-ink disabled:opacity-50"
+              >
+                更换本地码
               </button>
             </>
           ))

@@ -1,7 +1,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { findExactCourseCodes } from '~/queries/search';
 import {
   readSearchCache,
   type SearchCache,
@@ -63,5 +64,31 @@ describe('search cache', () => {
 
       expect(readSearchCache(root)).toBeNull();
     });
+  });
+});
+
+describe('findExactCourseCodes', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('evicts a rejected chunk promise so a subsequent retry can succeed', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response('bad gateway', { status: 502 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          test99999: [{ title: '测试课程', path: '/course/测试课程' }],
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(findExactCourseCodes('TEST99999')).rejects.toThrow(
+      'course code chunk 502',
+    );
+    await expect(findExactCourseCodes('TEST99999')).resolves.toEqual([
+      { title: '测试课程', path: '/course/测试课程' },
+    ]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

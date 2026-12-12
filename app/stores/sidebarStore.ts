@@ -11,6 +11,7 @@ export const [useSidebarStore, getSidebarStore] = createGlobalStore(() => {
 
   const setOpen = useCallback((path: string, open: boolean) => {
     setExpanded((prev) => {
+      if (prev.has(path) === open) return prev;
       const next = new Set(prev);
       if (open) next.add(path);
       else next.delete(path);
@@ -34,7 +35,11 @@ export const [useSidebarStore, getSidebarStore] = createGlobalStore(() => {
     const prefixes = parts.map(
       (_, index) => `/${parts.slice(0, index + 1).join('/')}`,
     );
-    setExpanded((prev) => new Set([...prev, ...prefixes]));
+    setExpanded((prev) =>
+      prefixes.every((prefix) => prev.has(prefix))
+        ? prev
+        : new Set([...prev, ...prefixes]),
+    );
   }, []);
 
   return { expanded, isExpanded, setOpen, toggle, ensurePathOpen };

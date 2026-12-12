@@ -1,6 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { ListFilter, Search, X } from 'lucide-react';
 import { ActivitySpinner } from '~/components/ui/activity-spinner';
+import { Button } from '~/components/ui/button';
 import { SelectField, type SelectOption } from '~/components/ui/select';
 import { cn } from '~/lib/cn';
 import { MAP_ITEM_CATEGORIES } from '../data';
@@ -33,11 +34,13 @@ const MapItemList = ({
   selected,
   status,
   onSelect,
+  onRetry,
 }: {
   items: readonly MapItem[];
   selected: MapItem | null;
   status: CampusDataStatus;
   onSelect: (item: MapItem) => void;
+  onRetry?: () => void;
 }) => (
   <div className="min-h-0 flex-1 overflow-y-auto">
     {status === 'loading' ? (
@@ -47,7 +50,12 @@ const MapItemList = ({
     ) : status === 'error' ? (
       <div className="px-6 py-10 text-center">
         <p className="m-0 font-medium text-ink">地点数据加载失败</p>
-        <p className="mt-1 mb-0 text-xs text-muted">请刷新页面后重试</p>
+        <p className="mt-1 mb-0 text-xs text-muted">请检查网络后重试</p>
+        {onRetry ? (
+          <Button variant="soft" className="mt-3 px-3 py-1.5" onClick={onRetry}>
+            重试
+          </Button>
+        ) : null}
       </div>
     ) : items.length ? (
       items.map((item) => {
@@ -104,6 +112,7 @@ const MapSidebarContent = ({
   onQueryChange,
   onCategoryChange,
   onSelect,
+  onRetry,
 }: {
   items: readonly MapItem[];
   selected: MapItem | null;
@@ -114,6 +123,7 @@ const MapSidebarContent = ({
   onQueryChange: (query: string) => void;
   onCategoryChange: (category: CategoryFilter) => void;
   onSelect: (item: MapItem) => void;
+  onRetry?: () => void;
 }) => (
   <>
     {mobile ? (
@@ -161,6 +171,7 @@ const MapSidebarContent = ({
       selected={selected}
       status={status}
       onSelect={onSelect}
+      onRetry={onRetry}
     />
   </>
 );

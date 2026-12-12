@@ -59,6 +59,10 @@ export const fetchDocMarkdown = async (
 ): Promise<FetchedDoc | null> => {
   for (const url of docMarkdownUrls(page)) {
     const response = await fetch(url);
+    if (response.status === 404) continue;
+    if (!response.ok) {
+      throw new Error(`文档请求失败（HTTP ${response.status}）`);
+    }
     const text = await response.text();
     if (!isUsableMarkdown(response, text)) continue;
     return { markdown: text, baseDir: baseDirFromDocUrl(url) };

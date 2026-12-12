@@ -108,7 +108,6 @@ type Props = {
   status: '' | SubmissionStatus;
   onStatusChange: (value: '' | SubmissionStatus) => void;
   statusCounts: Record<string, number>;
-  total: number;
   onReset: () => void;
 };
 
@@ -122,7 +121,6 @@ export const FilterRail = ({
   status,
   onStatusChange,
   statusCounts,
-  total,
   onReset,
 }: Props) => {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -223,7 +221,10 @@ export const FilterRail = ({
           facets={TYPE_FACETS}
           active={type}
           counts={typeCounts}
-          total={total}
+          total={TYPE_FACETS.reduce(
+            (sum, facet) => sum + (typeCounts[facet.value] ?? 0),
+            0,
+          )}
           onSelect={onTypeChange}
         />
       </section>

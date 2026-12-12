@@ -1,6 +1,6 @@
 import Admonition from '~/components/ui/admonition';
 import type { MnAdmonition } from '~/types/mdast';
-import parser from '~/utils/parser/index';
+import { renderNodes } from '~/utils/parser/index';
 
 const parserAdmonition = (mn: MnAdmonition) => {
   const hasTitle = Boolean(mn.title?.length);
@@ -9,10 +9,10 @@ const parserAdmonition = (mn: MnAdmonition) => {
   return (
     <Admonition
       type={mn.admonitionType}
-      title={hasTitle ? mn.title?.map(parser) : undefined}
+      title={hasTitle ? renderNodes(mn.title) : undefined}
       collapse={mn.collapse}
     >
-      {hasContent ? mn.children?.map(parser) : undefined}
+      {hasContent ? renderNodes(mn.children) : undefined}
     </Admonition>
   );
 };

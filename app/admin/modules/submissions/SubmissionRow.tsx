@@ -46,7 +46,7 @@ export const SubmissionRow = ({
       )}
       style={{ borderLeftColor: statusTone(item.status) }}
     >
-      <div className="relative flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-mist">
+      <div className="relative isolate flex items-center gap-3 rounded-md px-3 py-2.5 transition-colors hover:bg-mist">
         {/* Stretched hit area, so the copy button can live in the same row
             without nesting one button inside another. */}
         <button
@@ -54,7 +54,7 @@ export const SubmissionRow = ({
           onClick={onToggle}
           aria-expanded={open}
           aria-label={`${typeLabel(item.type)}：${summary}`}
-          className="absolute inset-0 z-0 rounded-md focus-visible:outline-offset-[-3px]"
+          className="absolute inset-0 rounded-md focus-visible:outline-offset-[-3px]"
         />
         <span className="flex w-[5.25rem] shrink-0 items-center gap-1.5 text-[0.72rem] text-muted">
           {TypeIcon ? (

@@ -18,7 +18,7 @@ import {
   INTRO_KIND_OPTIONS,
 } from '~/lib/formContributor';
 import { type FormItemInput, question } from '~/lib/formItems';
-import { requireFile } from '~/lib/formSubmit';
+import { MAX_UPLOAD_MB, requireFile } from '~/lib/formSubmit';
 
 type Args = {
   values: ContributorDraft;
@@ -134,7 +134,7 @@ export const contributorItems = ({
             className="mt-3"
             file={introFile}
             onChange={onIntroFileChange}
-            hint="支持 PDF / 图片 / Markdown 等"
+            hint={`支持 PDF / 图片 / Markdown 等，不超过 ${MAX_UPLOAD_MB}MB`}
           />
         ) : null}
       </>

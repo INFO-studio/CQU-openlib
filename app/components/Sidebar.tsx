@@ -53,11 +53,13 @@ const TreeNode = ({
   onNavigate?: () => void;
   depth: number;
 }) => {
-  const { isExpanded, setOpen } = useSidebarStore();
   const hasChildren = Boolean(node.children?.length);
   const expandKey = node.matchPrefix ?? node.path;
+  const { isExpanded, setOpen } = useSidebarStore((store) => [
+    hasChildren ? store.isExpanded(expandKey) : false,
+  ]);
   const tone = sidebarActiveTone(node, currentPath);
-  const open = isExpanded(expandKey);
+  const open = hasChildren && isExpanded(expandKey);
 
   const linkClass = cn(
     'min-w-0 flex-1 truncate rounded px-1.5 py-0.5 text-[0.8125rem] no-underline transition-colors',
@@ -137,7 +139,7 @@ const Sidebar = ({
   currentPath,
   onNavigate,
 }: Props) => {
-  const { ensurePathOpen } = useSidebarStore();
+  const { ensurePathOpen } = useSidebarStore(() => []);
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {

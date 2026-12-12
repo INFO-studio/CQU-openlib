@@ -202,13 +202,16 @@ const MapSurface = ({
     return () => {
       active = false;
       window.clearTimeout(firstPaintTimer);
+      clearHoverCloseTimer();
+      hoveredItemIdRef.current = null;
+      setHoverTip(null);
       if (activeMapRef.current === activeMap) activeMapRef.current = null;
       activeMap?.destroy();
       activeMap = null;
       markersRef.current.clear();
       polygonsRef.current = null;
     };
-  }, [retryKey]);
+  }, [clearHoverCloseTimer, retryKey]);
 
   useEffect(() => {
     if (
@@ -332,17 +335,17 @@ const MapSurface = ({
   }, [runtime, selected]);
 
   return (
-    <div className="relative h-full min-w-0 overflow-hidden bg-paper [&_.amap-copyright]:z-5! [&_.amap-logo]:z-5!">
+    <div className="relative h-full min-w-0 overflow-hidden bg-paper">
       <div
         ref={containerRef}
-        className="absolute inset-0 overscroll-contain bg-paper!"
+        className="isolate absolute inset-0 overscroll-contain bg-paper!"
         aria-label="校园地图"
       />
       <Popover.Root open={hoverTip !== null}>
         <Popover.Trigger
           aria-hidden
           tabIndex={-1}
-          className="pointer-events-none absolute z-20 h-px w-px"
+          className="pointer-events-none absolute h-px w-px"
           style={
             hoverTip
               ? { left: hoverTip.x, top: hoverTip.y }
@@ -351,12 +354,12 @@ const MapSurface = ({
         />
         <Popover.Portal>
           <Popover.Positioner
-            className="pointer-events-none z-[80] outline-none"
+            className="pointer-events-none z-popover outline-none"
             side="top"
             sideOffset={8}
             align="center"
           >
-            <Popover.Popup className="pointer-events-none origin-[var(--transform-origin)] rounded-md border border-line bg-elev px-2.5 py-1.5 text-xs text-ink shadow-[0_8px_24px_rgba(15,23,42,0.14)] outline-none">
+            <Popover.Popup className="pointer-events-none origin-[var(--transform-origin)] rounded-md border border-line bg-elev px-2.5 py-1.5 text-xs text-ink shadow-[var(--shadow-popover)] outline-none">
               {hoverTip ? (
                 <div className="text-center">
                   <p className="m-0 font-medium leading-snug">
@@ -373,7 +376,7 @@ const MapSurface = ({
       </Popover.Root>
 
       {status !== 'ready' ? (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-paper p-6">
+        <div className="absolute inset-0 flex items-center justify-center bg-paper p-6">
           {status === 'error' ? (
             <div className="text-center">
               <p className="m-0 font-medium text-ink">地图暂时不可用</p>
@@ -395,7 +398,7 @@ const MapSurface = ({
         </div>
       ) : null}
 
-      <div className="absolute right-3 top-3 z-10 flex flex-col overflow-hidden rounded-md border border-line bg-panel/92 shadow-lg backdrop-blur md:right-5 md:top-5">
+      <div className="absolute right-3 top-3 flex flex-col overflow-hidden rounded-md border border-line bg-panel/92 shadow-lg backdrop-blur md:right-5 md:top-5">
         <button
           type="button"
           className="grid h-10 w-10 place-items-center text-icon-strong hover:bg-mist disabled:cursor-not-allowed disabled:text-icon disabled:hover:bg-transparent"

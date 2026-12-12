@@ -15,7 +15,11 @@ export const readBookmarks = (): Bookmark[] => {
   }
 };
 export const writeBookmarks = (items: Bookmark[]) => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore storage quota or restricted-mode errors.
+  }
 };
 export const toggleBookmark = (item: Bookmark): Bookmark[] => {
   const current = readBookmarks();

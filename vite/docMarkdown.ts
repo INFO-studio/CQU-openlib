@@ -6,7 +6,15 @@ import {
   readdirSync,
   statSync,
 } from 'node:fs';
-import { basename, dirname, join, normalize, relative, sep } from 'node:path';
+import {
+  basename,
+  dirname,
+  isAbsolute,
+  join,
+  normalize,
+  relative,
+  sep,
+} from 'node:path';
 import type { Connect, Plugin } from 'vite';
 
 const markdownContentType = 'text/markdown; charset=utf-8';
@@ -14,7 +22,13 @@ const tryDocFile = (docRoot: string, rel: string): string | null => {
   const file = normalize(join(docRoot, rel));
   const root = normalize(docRoot);
   const relToRoot = relative(root, file);
-  if (relToRoot.startsWith('..') || relToRoot.includes(`..${sep}`)) return null;
+  if (
+    relToRoot === '..' ||
+    relToRoot.startsWith(`..${sep}`) ||
+    isAbsolute(relToRoot)
+  ) {
+    return null;
+  }
   return existsSync(file) && statSync(file).isFile() ? file : null;
 };
 
@@ -127,7 +141,15 @@ const serveMarkdown =
       res.end();
       return;
     }
-    createReadStream(file).pipe(res);
+    const stream = createReadStream(file);
+    stream.on('error', () => {
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+      }
+      res.end('Internal Server Error');
+    });
+    stream.pipe(res);
   };
 
 export const docMarkdownPlugin = (): Plugin => {

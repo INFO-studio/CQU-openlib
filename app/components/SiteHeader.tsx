@@ -17,7 +17,7 @@ const SiteHeader = ({ currentPath }: Props) => {
   const { openSearch, openSidebar } = useUiStore();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-panel/90 backdrop-blur-md">
+    <header className="sticky top-0 z-sticky border-b border-line bg-panel/90 backdrop-blur-md">
       <div className="mx-auto grid min-h-header w-full max-w-[96rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-2 min-[400px]:gap-3 min-[400px]:px-3 md:gap-shell md:px-5 lg:grid-cols-docs-header xl:grid-cols-docs-toc">
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
           <Button
@@ -90,7 +90,8 @@ const SiteHeader = ({ currentPath }: Props) => {
         <div className="flex shrink-0 items-center justify-end gap-0.5">
           <Button
             onClick={openSearch}
-            className="gap-2 sm:rounded-full sm:border sm:border-line sm:bg-mist/60 sm:px-2.5 sm:hover:bg-mist"
+            aria-label="搜索"
+            className="h-8 min-w-8 gap-2 sm:h-auto sm:min-w-0 sm:rounded-full sm:border sm:border-line sm:bg-mist/60 sm:px-2.5 sm:hover:bg-mist"
           >
             <span className="inline-flex items-center gap-1.5">
               <Search size={15} className="shrink-0 text-icon" aria-hidden />

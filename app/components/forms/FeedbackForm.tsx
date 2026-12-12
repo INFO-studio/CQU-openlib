@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { type FormEvent, useCallback, useState } from 'react';
 import { contributorItems } from '~/components/forms/contributorItems';
-import { FormPage } from '~/components/forms/FormPage';
+import { DRAFT_NOTE_WITH_FILES, FormPage } from '~/components/forms/FormPage';
 import { Input } from '~/components/ui/input';
 import { Textarea } from '~/components/ui/textarea';
 import { useFormDraft } from '~/hooks/useFormDraft';
@@ -125,6 +125,7 @@ export const FeedbackForm = ({ initialPage = '' }: Props) => {
     <FormPage
       slug="feedback"
       items={items}
+      footnote={DRAFT_NOTE_WITH_FILES}
       alert={form.alert}
       showErrors={form.showErrors}
       done={form.done}

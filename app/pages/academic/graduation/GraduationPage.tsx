@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import DocLink from '~/components/DocLink';
 import DocsShell from '~/components/DocsShell';
 import { InfoPopover } from '~/components/ui/info-popover';
@@ -45,7 +45,7 @@ const Panel = ({
 const GraduationPage = () => {
   const search = useSearch({ from: ROUTE });
   const navigate = useNavigate({ from: ROUTE });
-  const scope = useMemo<Scope>(() => scopeFromSearch(search), [search]);
+  const rawScope = useMemo<Scope>(() => scopeFromSearch(search), [search]);
   const [shown, setShown] = useState(PAGE_SIZE);
 
   useTitle(
@@ -61,6 +61,32 @@ const GraduationPage = () => {
     () => (manifest ? buildIndices(manifest) : null),
     [manifest],
   );
+  // Drop hand-edited URL params that do not exist in the manifest so overview
+  // totals and detail shards always describe the same scope.
+  const scope = useMemo<Scope>(() => {
+    if (!manifest || !indices) return rawScope;
+    return {
+      collegeId:
+        rawScope.collegeId !== null &&
+        manifest.colleges.some((c) => c.id === rawScope.collegeId)
+          ? rawScope.collegeId
+          : null,
+      education:
+        rawScope.education !== null &&
+        indices.educationOf.has(rawScope.education)
+          ? rawScope.education
+          : null,
+      grade:
+        rawScope.grade !== null && manifest.grades.includes(rawScope.grade)
+          ? rawScope.grade
+          : null,
+      category:
+        rawScope.category !== null &&
+        manifest.categories.includes(rawScope.category)
+          ? rawScope.category
+          : null,
+    };
+  }, [manifest, indices, rawScope]);
 
   // 去向 is filtered client-side, so it must not enter the shard key or every
   // category switch would cost a request for identical numbers.
@@ -74,6 +100,15 @@ const GraduationPage = () => {
     ),
     enabled: Boolean(manifest),
   });
+  const { fetchNextPage, refetch: refetchDetail } = detailQuery;
+  const handleReveal = useCallback(() => setShown((n) => n + PAGE_SIZE), []);
+  const handleFetchMore = useCallback(() => {
+    void fetchNextPage();
+  }, [fetchNextPage]);
+  const handleRetryDetail = useCallback(() => {
+    void refetchDetail();
+  }, [refetchDetail]);
+
   const detailPages = detailQuery.data?.pages ?? [];
 
   const totals = useMemo(
@@ -119,7 +154,16 @@ const GraduationPage = () => {
       <DocsShell>
         <div className="docs-prose">
           <h1>毕业去向</h1>
-          <p className="text-sm text-error">数据加载失败，请刷新重试。</p>
+          <p className="flex items-center gap-2 text-sm text-error">
+            <span>数据加载失败</span>
+            <button
+              type="button"
+              className="font-medium text-primary hover:underline"
+              onClick={() => void manifestQuery.refetch()}
+            >
+              重试
+            </button>
+          </p>
         </div>
       </DocsShell>
     );
@@ -141,6 +185,13 @@ const GraduationPage = () => {
     (c) => c.id === scope.collegeId,
   )?.name;
   const people = totals.reduce((sum, row) => sum + row.people, 0);
+  const overviewLoading =
+    overviewQuery.isPending ||
+    (overviewQuery.isFetching && !overviewQuery.data);
+  const overviewFailed = overviewQuery.isError && !overviewQuery.data;
+  const detailLoading =
+    detailQuery.isPending ||
+    (detailQuery.isFetching && detailPages.length === 0);
 
   return (
     <DocsShell>
@@ -186,7 +237,7 @@ const GraduationPage = () => {
             margin cancels the shell's own gutter so the bar reaches the screen
             edges, but only while main spans the full width — from lg on it
             would bleed into the sidebar gutter instead. */}
-        <div className="sticky top-header z-20 -mx-3 flex h-14 items-center border-b border-line bg-paper/88 px-3 backdrop-blur-sm md:-mx-5 md:px-5 lg:mx-0 lg:px-0">
+        <div className="sticky top-header z-sticky -mx-3 flex h-14 items-center border-b border-line bg-paper/88 px-3 backdrop-blur-sm md:-mx-5 md:px-5 lg:mx-0 lg:px-0">
           <ScopeBar manifest={manifest} scope={scope} onChange={applyScope} />
         </div>
 
@@ -199,12 +250,20 @@ const GraduationPage = () => {
               and left-aligning that narrow block reads like a mistake. */}
           <aside className="mx-auto flex w-full min-w-0 max-w-[22rem] flex-col gap-6 bg-paper pt-5 lg:mx-0 lg:max-w-none lg:sticky lg:top-[calc(var(--layout-header)+3.5rem)] lg:order-2">
             <div className="flex flex-col">
-              <span className="text-[1.75rem] leading-none font-semibold text-ink tabular-nums">
-                {people.toLocaleString('zh-CN')}
-                <span className="ml-1 text-base font-medium text-muted">
-                  人
+              {overviewLoading ? (
+                <Bone className="h-[1.75rem] w-28 rounded" />
+              ) : overviewFailed ? (
+                <span className="text-[1.75rem] leading-none font-semibold text-muted tabular-nums">
+                  —
                 </span>
-              </span>
+              ) : (
+                <span className="text-[1.75rem] leading-none font-semibold text-ink tabular-nums">
+                  {people.toLocaleString('zh-CN')}
+                  <span className="ml-1 text-base font-medium text-muted">
+                    人
+                  </span>
+                </span>
+              )}
               <span className="mt-1.5 text-xs leading-relaxed text-muted">
                 {collegeName ?? '全部院系'} · {scope.education ?? '全部学历'} ·{' '}
                 {scope.grade === null ? '全部届次' : `${scope.grade} 届`}
@@ -233,6 +292,17 @@ const GraduationPage = () => {
                   </Panel>
                 ) : null}
               </>
+            ) : overviewFailed ? (
+              <div className="flex items-center gap-2 rounded-md border border-line bg-panel px-3 py-4 text-sm text-muted">
+                <span>概览数据加载失败</span>
+                <button
+                  type="button"
+                  className="font-medium text-primary hover:underline"
+                  onClick={() => void overviewQuery.refetch()}
+                >
+                  重试
+                </button>
+              </div>
             ) : (
               <Bone className="h-56 w-full rounded-md" />
             )}
@@ -245,13 +315,17 @@ const GraduationPage = () => {
             <OrgList
               rows={orgRows}
               shown={shown}
-              loading={detailQuery.isPending}
+              loading={detailLoading}
+              error={detailQuery.isError}
               hasMore={detailQuery.hasNextPage}
+              fetchingMore={detailQuery.isFetchingNextPage}
+              fetchMoreError={detailQuery.isFetchNextPageError}
               total={people}
               showCategory={scope.category === null}
               withheld={withheld}
-              onReveal={() => setShown((n) => n + PAGE_SIZE)}
-              onFetchMore={() => void detailQuery.fetchNextPage()}
+              onReveal={handleReveal}
+              onFetchMore={handleFetchMore}
+              onRetry={handleRetryDetail}
             />
           </div>
         </div>

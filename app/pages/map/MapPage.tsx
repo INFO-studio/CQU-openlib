@@ -12,6 +12,7 @@ import DocsShell from '~/components/DocsShell';
 import { useDesktopLayout } from '~/hooks/useDesktopLayout';
 import { useTitle } from '~/hooks/useTitle';
 import { usePreferencesStore } from '~/stores/preferencesStore';
+import { useUiStore } from '~/stores/uiStore';
 import MapItemDetails from './components/MapItemDetails';
 import MapPageHeader from './components/MapPageHeader';
 import MapSidebarContent from './components/MapSidebarContent';
@@ -34,6 +35,7 @@ const MapPage = () => {
   const navigate = useNavigate({ from: '/map' });
   const isDesktop = useDesktopLayout();
   const { mapCampusId, setMapCampusId } = usePreferencesStore();
+  const { sidebarOpen } = useUiStore((state) => [state.sidebarOpen]);
   const [query, setQuery] = useState('');
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
   const category: CategoryFilter = filter ?? 'all';
@@ -44,8 +46,11 @@ const MapPage = () => {
     campusSearch ??
     (isCampusId(mapCampusId) ? mapCampusId : DEFAULT_CAMPUS_ID);
   const campus = CAMPUS_BY_ID[campusId];
-  const { items: campusItems, status: campusDataStatus } =
-    useCampusItems(campusId);
+  const {
+    items: campusItems,
+    status: campusDataStatus,
+    retry: retryCampusItems,
+  } = useCampusItems(campusId);
   const selected = useMemo<MapItem | null>(
     () => campusItems.find((item) => item.id === focusId) ?? null,
     [campusItems, focusId],
@@ -76,6 +81,10 @@ const MapPage = () => {
     setMapCampusId(selected.campusId);
     setMobilePanelOpen(false);
   }, [selected, setMapCampusId]);
+
+  useEffect(() => {
+    if (sidebarOpen || isDesktop) setMobilePanelOpen(false);
+  }, [sidebarOpen, isDesktop]);
 
   const chooseCampus = (next: CampusId) => {
     setMapCampusId(next);
@@ -139,13 +148,14 @@ const MapPage = () => {
                   onQueryChange={changeQuery}
                   onCategoryChange={changeCategory}
                   onSelect={chooseItem}
+                  onRetry={retryCampusItems}
                 />
               </aside>
             ) : (
               <Dialog.Portal>
-                <Dialog.Backdrop className="fixed right-0 bottom-0 left-0 top-[calc(var(--layout-header)+3.25rem)] z-50 bg-backdrop" />
+                <Dialog.Backdrop className="fixed right-0 bottom-0 left-0 top-[calc(var(--layout-header)+3.25rem)] z-modal bg-backdrop" />
                 <Dialog.Popup
-                  className="fixed bottom-0 left-0 top-[calc(var(--layout-header)+3.25rem)] z-51 flex w-[min(22rem,88vw)] flex-col border-r border-line bg-panel shadow-2xl outline-none"
+                  className="fixed bottom-0 left-0 top-[calc(var(--layout-header)+3.25rem)] z-modal flex w-[min(22rem,88vw)] flex-col border-r border-line bg-panel shadow-2xl outline-none"
                   aria-label="校园地点"
                 >
                   <MapSidebarContent
@@ -158,6 +168,7 @@ const MapPage = () => {
                     onQueryChange={changeQuery}
                     onCategoryChange={changeCategory}
                     onSelect={chooseItem}
+                    onRetry={retryCampusItems}
                   />
                 </Dialog.Popup>
               </Dialog.Portal>
@@ -171,7 +182,7 @@ const MapPage = () => {
                 onSelect={chooseItem}
               />
               {!mobilePanelOpen ? (
-                <Dialog.Trigger className="absolute top-3 left-3 z-10 inline-flex h-10 items-center gap-2 rounded-md border border-line bg-panel/92 px-3 text-sm font-medium text-icon-strong shadow-lg backdrop-blur md:hidden">
+                <Dialog.Trigger className="absolute top-3 left-3 inline-flex h-10 items-center gap-2 rounded-md border border-line bg-panel/92 px-3 text-sm font-medium text-icon-strong shadow-lg backdrop-blur md:hidden">
                   <ListFilter size={15} aria-hidden />
                   {filteredItems.length} 个地点
                 </Dialog.Trigger>

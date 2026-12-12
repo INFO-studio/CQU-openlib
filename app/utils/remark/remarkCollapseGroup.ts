@@ -78,17 +78,13 @@ export const splitCollapseMarkerParagraph = (
 
 type CollapseItem = MnCollapseGroup['items'][number];
 
-const hasPendingTitle = (item: CollapseItem) =>
-  item.title.length === 1 &&
-  item.title[0]?.type === 'text' &&
-  item.title[0].value === '折叠项';
-
 const parseCollapseGroup = (
   nodes: Mn[],
   start: number,
 ): [MnCollapseGroup, number] => {
   const items: CollapseItem[] = [];
   let current: CollapseItem | null = null;
+  let needsTitle = false;
   let index = start;
 
   while (index < nodes.length) {
@@ -107,6 +103,7 @@ const parseCollapseGroup = (
         title: [{ type: 'text', value: '折叠项' }],
         children: [],
       };
+      needsTitle = true;
       items.push(current);
       index += 1;
       continue;
@@ -115,13 +112,10 @@ const parseCollapseGroup = (
       index += 1;
       continue;
     }
-    if (
-      current.children.length === 0 &&
-      node.type === 'paragraph' &&
-      hasPendingTitle(current)
-    ) {
+    if (needsTitle && node.type === 'paragraph') {
       const { title, body } = splitCollapseMarkerParagraph(node.children ?? []);
       current.title = title;
+      needsTitle = false;
       if (body) current.children.push(body);
       index += 1;
       continue;

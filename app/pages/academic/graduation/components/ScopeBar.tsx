@@ -1,7 +1,8 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { FilterX, ListFilter, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SelectField, type SelectOption } from '~/components/ui/select';
+import { useDesktopLayout } from '~/hooks/useDesktopLayout';
 import type { GraduationManifest, Scope } from '../types';
 import { EMPTY_SCOPE, isScopeEmpty } from '../utils/scopeSearch';
 
@@ -118,10 +119,15 @@ const ResetButton = ({
  * the map's mobile pattern so the same interaction means the same thing twice.
  */
 const ScopeBar = ({ manifest, scope, onChange }: Props) => {
+  const isDesktop = useDesktopLayout();
   const [open, setOpen] = useState(false);
   const fields = buildFields(manifest, scope);
   const pristine = isScopeEmpty(scope);
   const count = activeCount(scope);
+
+  useEffect(() => {
+    if (isDesktop) setOpen(false);
+  }, [isDesktop]);
 
   const select = (field: Field, raw: string) =>
     onChange(field.apply(raw === ANY ? null : raw));
@@ -146,7 +152,7 @@ const ScopeBar = ({ manifest, scope, onChange }: Props) => {
         />
       </div>
 
-      <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Root open={!isDesktop && open} onOpenChange={setOpen}>
         <Dialog.Trigger className="flex min-w-0 flex-1 items-center gap-2 rounded-md border border-line bg-panel px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-mist md:hidden">
           <ListFilter size={15} className="shrink-0 text-icon" aria-hidden />
           <span className="min-w-0 flex-1 truncate">
@@ -160,9 +166,9 @@ const ScopeBar = ({ manifest, scope, onChange }: Props) => {
         </Dialog.Trigger>
 
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-60 bg-backdrop" />
+          <Dialog.Backdrop className="fixed inset-0 z-modal bg-backdrop" />
           <Dialog.Popup
-            className="fixed right-0 bottom-0 left-0 z-61 flex flex-col gap-3 rounded-t-xl border-t border-line bg-panel p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl outline-none"
+            className="fixed right-0 bottom-0 left-0 z-modal flex flex-col gap-3 rounded-t-xl border-t border-line bg-panel p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl outline-none"
             aria-label="筛选毕业去向"
           >
             <div className="flex items-center gap-2">

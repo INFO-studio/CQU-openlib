@@ -23,6 +23,7 @@ const GROUPS: Array<[key: string, prefix: string]> = [
   ['spacing', 'gap-'],
   ['height', 'h-'],
   ['minHeight', 'min-h-'],
+  ['zIndex', 'z-'],
   ['gridTemplateColumn', 'grid-cols-'],
   ['boxShadow', 'shadow-'],
 ];

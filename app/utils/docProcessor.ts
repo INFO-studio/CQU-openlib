@@ -8,6 +8,7 @@ import {
   remarkCollapseGroup,
   remarkContentTabs,
   remarkDisableIndentedCode,
+  remarkFootnoteIds,
   remarkFormatting,
   remarkHeadingIds,
   remarkIcon,
@@ -29,4 +30,5 @@ export const createDocProcessor = () =>
     .use(remarkFormatting)
     .use(remarkKeys)
     .use(remarkIcon)
-    .use(remarkHeadingIds);
+    .use(remarkHeadingIds)
+    .use(remarkFootnoteIds);

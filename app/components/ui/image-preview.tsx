@@ -67,20 +67,21 @@ const distanceBetween = ([a, b]: TouchPoint[]) =>
 const midpointBetween = ([a, b]: TouchPoint[]): TouchPoint | undefined =>
   a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : undefined;
 
-const constrainPosition = (
+export const constrainPosition = (
   next: Position,
   scale: number,
-  viewer: HTMLDivElement | null,
-  image: HTMLImageElement | null,
+  viewer: Pick<HTMLDivElement, 'clientWidth' | 'clientHeight'> | null,
+  image: Pick<HTMLImageElement, 'offsetWidth' | 'offsetHeight'> | null,
+  rotationSteps = 0,
 ): Position => {
   if (!viewer || !image || scale <= 1) return { x: 0, y: 0 };
-  const overflowX = Math.max(
-    0,
-    (image.offsetWidth * scale - viewer.clientWidth) / 2,
-  );
+  const quarterTurn = Math.abs(rotationSteps) % 2 === 1;
+  const imageWidth = quarterTurn ? image.offsetHeight : image.offsetWidth;
+  const imageHeight = quarterTurn ? image.offsetWidth : image.offsetHeight;
+  const overflowX = Math.max(0, (imageWidth * scale - viewer.clientWidth) / 2);
   const overflowY = Math.max(
     0,
-    (image.offsetHeight * scale - viewer.clientHeight) / 2,
+    (imageHeight * scale - viewer.clientHeight) / 2,
   );
   return {
     x: Math.min(
@@ -101,9 +102,10 @@ const positionAfterScale = (
   anchor: TouchPoint | undefined,
   viewer: HTMLDivElement | null,
   image: HTMLImageElement | null,
+  rotationSteps: number,
 ) => {
   if (!anchor || !viewer || previousScale === nextScale) {
-    return constrainPosition(current, nextScale, viewer, image);
+    return constrainPosition(current, nextScale, viewer, image, rotationSteps);
   }
   const bounds = viewer.getBoundingClientRect();
   const focalPoint = {
@@ -119,6 +121,7 @@ const positionAfterScale = (
     nextScale,
     viewer,
     image,
+    rotationSteps,
   );
 };
 
@@ -146,6 +149,7 @@ export const ImagePreview = ({ src, alt, children, className }: Props) => {
   const viewerRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const scaleRef = useRef(1);
+  const rotationStepsRef = useRef(0);
   const touchesRef = useRef(new Map<number, TouchPoint>());
   const pinchRef = useRef<Pinch | null>(null);
   const panRef = useRef<Pan | null>(null);
@@ -159,9 +163,25 @@ export const ImagePreview = ({ src, alt, children, className }: Props) => {
 
   const resetAll = () => {
     resetSize();
+    rotationStepsRef.current = 0;
     setRotationSteps(0);
     touchesRef.current.clear();
     pinchRef.current = null;
+  };
+
+  const rotateBy = (delta: number) => {
+    const next = rotationStepsRef.current + delta;
+    rotationStepsRef.current = next;
+    setRotationSteps(next);
+    setPosition((current) =>
+      constrainPosition(
+        current,
+        scaleRef.current,
+        viewerRef.current,
+        imageRef.current,
+        next,
+      ),
+    );
   };
 
   const changeScale = (next: number, anchor?: TouchPoint) => {
@@ -177,6 +197,7 @@ export const ImagePreview = ({ src, alt, children, className }: Props) => {
         anchor,
         viewerRef.current,
         imageRef.current,
+        rotationStepsRef.current,
       ),
     );
   };
@@ -237,6 +258,7 @@ export const ImagePreview = ({ src, alt, children, className }: Props) => {
         scaleRef.current,
         viewerRef.current,
         imageRef.current,
+        rotationStepsRef.current,
       ),
     );
   };
@@ -264,6 +286,7 @@ export const ImagePreview = ({ src, alt, children, className }: Props) => {
           anchor,
           viewerRef.current,
           imageRef.current,
+          rotationStepsRef.current,
         ),
       );
     };
@@ -326,10 +349,10 @@ export const ImagePreview = ({ src, alt, children, className }: Props) => {
         }}
       >
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-60 bg-backdrop" />
+          <Dialog.Backdrop className="fixed inset-0 z-modal bg-backdrop" />
           <Dialog.Popup
             ref={popupRef}
-            className="fixed inset-0 z-61 flex touch-none flex-col outline-none"
+            className="fixed inset-0 z-modal flex touch-none flex-col outline-none"
             aria-label={alt || '图片预览'}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -337,7 +360,32 @@ export const ImagePreview = ({ src, alt, children, className }: Props) => {
             onPointerCancel={onPointerEnd}
           >
             <Dialog.Title className="sr-only">{alt || '图片预览'}</Dialog.Title>
-            <div className="absolute bottom-3 left-1/2 z-2 flex -translate-x-1/2 items-center gap-1 rounded-md border border-line bg-elev p-1 shadow-lg">
+            <div
+              ref={viewerRef}
+              className="relative flex min-h-0 flex-1 select-none items-center justify-center overflow-hidden"
+            >
+              <Dialog.Close
+                className="absolute inset-0 cursor-zoom-out"
+                aria-label="关闭图片预览"
+              />
+              <img
+                ref={imageRef}
+                src={src}
+                alt={alt}
+                draggable={false}
+                className={cn(
+                  'relative max-h-full max-w-full object-contain shadow-2xl',
+                  scale > 1
+                    ? 'cursor-grab active:cursor-grabbing'
+                    : 'cursor-default',
+                )}
+                style={{
+                  transform: `translate3d(${position.x}px, ${position.y}px, 0) scale(${scale}) rotate(${rotationFromSteps(rotationSteps)}deg)`,
+                }}
+              />
+            </div>
+
+            <div className="absolute bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-md border border-line bg-elev p-1 shadow-lg">
               <Button
                 variant="icon"
                 aria-label="缩小"
@@ -366,14 +414,14 @@ export const ImagePreview = ({ src, alt, children, className }: Props) => {
               <Button
                 variant="icon"
                 aria-label="向左旋转"
-                onClick={() => setRotationSteps((value) => value - 1)}
+                onClick={() => rotateBy(-1)}
               >
                 <RotateCcw size={16} />
               </Button>
               <Button
                 variant="icon"
                 aria-label="向右旋转"
-                onClick={() => setRotationSteps((value) => value + 1)}
+                onClick={() => rotateBy(1)}
               >
                 <RotateCw size={16} />
               </Button>
@@ -393,31 +441,6 @@ export const ImagePreview = ({ src, alt, children, className }: Props) => {
               >
                 <X size={18} />
               </Dialog.Close>
-            </div>
-
-            <div
-              ref={viewerRef}
-              className="relative flex min-h-0 flex-1 select-none items-center justify-center overflow-hidden"
-            >
-              <Dialog.Close
-                className="absolute inset-0 cursor-zoom-out"
-                aria-label="关闭图片预览"
-              />
-              <img
-                ref={imageRef}
-                src={src}
-                alt={alt}
-                draggable={false}
-                className={cn(
-                  'relative z-1 max-h-full max-w-full object-contain shadow-2xl',
-                  scale > 1
-                    ? 'cursor-grab active:cursor-grabbing'
-                    : 'cursor-default',
-                )}
-                style={{
-                  transform: `translate3d(${position.x}px, ${position.y}px, 0) scale(${scale}) rotate(${rotationFromSteps(rotationSteps)}deg)`,
-                }}
-              />
             </div>
           </Dialog.Popup>
         </Dialog.Portal>

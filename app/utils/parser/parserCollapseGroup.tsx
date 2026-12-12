@@ -1,7 +1,7 @@
 import { CollapseGroup } from '~/components/ui/collapse-group';
 import type { MnCollapseGroup } from '~/types/mdast';
 import { mdastText } from '~/utils/mdastText';
-import parser from '~/utils/parser/index';
+import { renderNodes } from '~/utils/parser/index';
 
 const titleKey = (
   title: MnCollapseGroup['items'][number]['title'],
@@ -12,8 +12,8 @@ const parserCollapseGroup = (mn: MnCollapseGroup) => (
   <CollapseGroup
     items={mn.items.map((item, index) => ({
       key: titleKey(item.title, index),
-      title: <>{item.title.map(parser)}</>,
-      children: <>{item.children.map(parser)}</>,
+      title: <>{renderNodes(item.title)}</>,
+      children: <>{renderNodes(item.children)}</>,
     }))}
   />
 );

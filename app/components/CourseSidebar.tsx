@@ -118,24 +118,24 @@ const ScrollMask = ({
   }, [centerPath]);
 
   return (
-    <div className={cn('relative min-h-0', className)}>
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute inset-x-0 top-0 z-10 h-6 transition-opacity duration-200',
-          canUp ? 'opacity-100' : 'opacity-0',
-        )}
-        style={{
-          background: `linear-gradient(to bottom, ${fadeFrom}, transparent)`,
-        }}
-      />
+    <div className={cn('relative isolate min-h-0', className)}>
       <ul ref={setListRef} className={listClassName}>
         {children}
       </ul>
       <div
         aria-hidden
         className={cn(
-          'pointer-events-none absolute inset-x-0 bottom-0 z-10 h-8 transition-opacity duration-200',
+          'pointer-events-none absolute inset-x-0 top-0 h-6 transition-opacity duration-200',
+          canUp ? 'opacity-100' : 'opacity-0',
+        )}
+        style={{
+          background: `linear-gradient(to bottom, ${fadeFrom}, transparent)`,
+        }}
+      />
+      <div
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute inset-x-0 bottom-0 h-8 transition-opacity duration-200',
           canDown ? 'opacity-100' : 'opacity-0',
         )}
         style={{
@@ -165,8 +165,15 @@ const CourseSidebar = ({
 
   const scrollLetterToTop = useCallback((letter: AlphaLetter) => {
     const list = groupsListRef.current;
-    const target = document.getElementById(`course-alpha-${letter}`);
-    if (!list || !target) return;
+    if (!list) return;
+    const escaped =
+      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(letter)
+        : letter.replace(/["\\]/g, '\\$&');
+    const target = list.querySelector<HTMLElement>(
+      `[data-alpha-letter="${escaped}"]`,
+    );
+    if (!target) return;
     const top =
       target.getBoundingClientRect().top -
       list.getBoundingClientRect().top +
@@ -277,7 +284,7 @@ const CourseSidebar = ({
           const open = isExpanded(key);
           const active = activeLetter === group.letter;
           return (
-            <li key={group.letter} id={`course-alpha-${group.letter}`}>
+            <li key={group.letter} data-alpha-letter={group.letter}>
               <Collapsible.Root
                 open={open}
                 onOpenChange={(next) => {

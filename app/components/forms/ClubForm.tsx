@@ -217,7 +217,7 @@ export const ClubForm = () => {
         required: contactRequired,
         hint: '以便进行后续交流。',
         validate: () =>
-          contactRequired
+          contactRequired || values.contactKind || values.contact.trim()
             ? validateContactFields(values.contactKind, values.contact)
             : null,
         children: (
@@ -250,8 +250,8 @@ export const ClubForm = () => {
         formerName: isRename ? values.formerName.trim() : '',
         recruitGroup: kind === 'recruit' ? values.recruitGroup.trim() : '',
         intro: kind === 'intro' ? values.intro.trim() : '',
-        contactKind: values.contactKind,
-        contact: values.contact.trim(),
+        contactKind: showContact ? values.contactKind : '',
+        contact: showContact ? values.contact.trim() : '',
       }),
       onSuccess: clear,
     });

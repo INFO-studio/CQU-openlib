@@ -104,7 +104,13 @@ const DocsShell = ({
   })();
 
   return (
-    <div className="min-h-screen bg-paper text-ink font-sans antialiased">
+    <div className="min-h-dvh bg-paper text-ink font-sans antialiased">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-popover focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:font-medium focus:text-paper focus:shadow-lg"
+      >
+        跳到正文
+      </a>
       <SiteHeader currentPath={pathname} />
 
       {/*
@@ -138,7 +144,14 @@ const DocsShell = ({
           </aside>
         )}
 
-        <main className={cn('min-w-0', fullBleed ? 'p-0' : 'py-3 lg:pt-4')}>
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={cn(
+            'min-w-0 outline-none',
+            fullBleed ? 'p-0' : 'py-3 lg:pt-4',
+          )}
+        >
           {children}
         </main>
 

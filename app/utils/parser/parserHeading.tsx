@@ -1,7 +1,7 @@
 import { createElement, type ReactElement } from 'react';
 import type { MnHeading } from '~/types/mdast';
 import { slugify, textFromChildren } from '~/utils/headingText';
-import parser from '~/utils/parser/index';
+import { renderNodes } from '~/utils/parser/index';
 
 const H_CLASS = {
   1: 'm-0 mb-2 font-display text-[1.75rem] font-semibold leading-[1.25] tracking-[-0.02em]',
@@ -18,7 +18,7 @@ const parserHeading = (mn: MnHeading): ReactElement => {
   return createElement(
     `h${level}`,
     { id, className: H_CLASS[level] },
-    mn.children?.map(parser),
+    renderNodes(mn.children),
   );
 };
 

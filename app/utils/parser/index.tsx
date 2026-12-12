@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { match } from 'ts-pattern';
 import type { Mn } from '~/types/mdast';
 import parserAdmonition from '~/utils/parser/parserAdmonition';
@@ -65,5 +65,8 @@ const parser = (mn: Mn) =>
     .with({ type: 'thematicBreak' }, parserThematicBreak)
     .with({ type: 'yaml' }, parserYaml)
     .otherwise(() => null);
+
+export const renderNodes = (nodes?: Mn[]): ReactNode[] | undefined =>
+  nodes?.map((node, index) => <Fragment key={index}>{parser(node)}</Fragment>);
 
 export default parser;

@@ -377,18 +377,30 @@ export const getShanghaiClock = (date: Date): ShanghaiClock => {
   };
 };
 
+/**
+ * `holidayOverride` comes from `holiday-cn`:
+ * - `true`: statutory holiday / off-day
+ * - `false`: statutory adjusted workday (调休补班日)
+ * - `undefined`: normal calendar day
+ */
 export const serviceRunsOnDay = (
   service: BusService,
   dayOfWeek: number,
-  isHoliday = false,
+  holidayOverride?: boolean,
 ): boolean => {
-  if (service === 'exceptSunday') return dayOfWeek !== 0 && !isHoliday;
-  if (service === 'weekendAndHolidays') {
-    return dayOfWeek === 0 || dayOfWeek === 6 || isHoliday;
+  const isOffDay =
+    holidayOverride === true
+      ? true
+      : holidayOverride === false
+        ? false
+        : dayOfWeek === 0 || dayOfWeek === 6;
+  if (service === 'exceptSunday') {
+    if (holidayOverride === true) return false;
+    if (holidayOverride === false) return true;
+    return dayOfWeek !== 0;
   }
-  if (service === 'weekdayOnly') {
-    return dayOfWeek >= 1 && dayOfWeek <= 5 && !isHoliday;
-  }
+  if (service === 'weekendAndHolidays') return isOffDay;
+  if (service === 'weekdayOnly') return !isOffDay;
   return true;
 };
 
@@ -399,13 +411,13 @@ export const findUpcomingBuses = (
   stopIndex = 0,
   limit = 2,
 ): UpcomingBus[] =>
-  Array.from({ length: 8 }, (_, dayOffset) => dayOffset)
+  Array.from({ length: 14 }, (_, dayOffset) => dayOffset)
     .flatMap((dayOffset) => {
       const dateKey = dateKeyAfter(clock.dateKey, dayOffset);
       const dayOfWeek = (clock.dayOfWeek + dayOffset) % 7;
       return direction.trips
         .filter((trip) =>
-          serviceRunsOnDay(trip.service, dayOfWeek, holidays[dateKey] === true),
+          serviceRunsOnDay(trip.service, dayOfWeek, holidays[dateKey]),
         )
         .flatMap((trip) => {
           const stop = trip.stops[stopIndex];
@@ -438,11 +450,11 @@ export const findRecentDeparture = (
   stopIndex = 0,
   thresholdMinutes = 5,
 ): UpcomingBus | null => {
-  const isHoliday = holidays[clock.dateKey] === true;
+  const holidayOverride = holidays[clock.dateKey];
   return (
     direction.trips
       .filter((trip) =>
-        serviceRunsOnDay(trip.service, clock.dayOfWeek, isHoliday),
+        serviceRunsOnDay(trip.service, clock.dayOfWeek, holidayOverride),
       )
       .flatMap((trip) => {
         const stop = trip.stops[stopIndex];
@@ -466,7 +478,8 @@ export const findRecentDeparture = (
 export const formatBusDay = (dayOffset: number, dayOfWeek: number): string => {
   if (dayOffset === 0) return '今天';
   if (dayOffset === 1) return '明天';
-  return WEEKDAYS[(dayOfWeek + dayOffset) % 7] ?? '';
+  const weekday = WEEKDAYS[(dayOfWeek + dayOffset) % 7] ?? '';
+  return dayOffset >= 7 ? `${dayOffset} 天后（${weekday}）` : weekday;
 };
 
 export const busServiceLabel = (service: BusService): string | null => {

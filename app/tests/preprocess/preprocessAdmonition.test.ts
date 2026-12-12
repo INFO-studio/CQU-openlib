@@ -98,4 +98,49 @@ describe('preprocessAdmonition', () => {
       '## next',
     ]);
   });
+
+  it('treats tab indentation as 4 columns inside admonition bodies', () => {
+    expect(
+      preprocessAdmonition([
+        '!!! note "Tab"',
+        '\t正文第一行',
+        '\t\t嵌套缩进',
+        '外部',
+      ]),
+    ).toEqual([
+      ADMONITION_START,
+      '!!! note "Tab"',
+      '',
+      '正文第一行',
+      '\t嵌套缩进',
+      ADMONITION_END,
+      '外部',
+    ]);
+  });
+
+  it('supports nested admonitions', () => {
+    expect(
+      preprocessAdmonition([
+        '!!! note "外层"',
+        '    外层正文',
+        '    ??? tip "内层"',
+        '        内层正文',
+        '    回到外层',
+        '外部',
+      ]),
+    ).toEqual([
+      ADMONITION_START,
+      '!!! note "外层"',
+      '',
+      '外层正文',
+      ADMONITION_START,
+      '??? tip "内层"',
+      '',
+      '内层正文',
+      ADMONITION_END,
+      '回到外层',
+      ADMONITION_END,
+      '外部',
+    ]);
+  });
 });

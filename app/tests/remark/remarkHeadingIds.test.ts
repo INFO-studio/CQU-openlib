@@ -62,4 +62,17 @@ describe('remarkHeadingIds', () => {
     expect(assignHeadingIds(source)).toEqual(mapped);
     expect(assignHeadingIds(mapped)).toEqual(mapped);
   });
+
+  it('includes inlineCode text when generating heading ids and TOC entries', () => {
+    const ast = astOf('## 使用 `pnpm dev` 启动\n\n## `GET /file`\n');
+    expect(extractToc(ast)).toEqual([
+      {
+        level: 2,
+        indent: 0,
+        text: '使用 pnpm dev 启动',
+        id: '使用-pnpm-dev-启动',
+      },
+      { level: 2, indent: 0, text: 'GET /file', id: 'get-file' },
+    ]);
+  });
 });

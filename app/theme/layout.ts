@@ -21,8 +21,8 @@ export const spacing = {
 export const height = {
   header: 'var(--layout-header)',
   /** Sticky columns fill whatever the header leaves. */
-  'under-header': 'calc(100vh - var(--layout-header))',
-  'under-header-toc': 'calc(100vh - var(--layout-header) - 0.5rem)',
+  'under-header': 'calc(100dvh - var(--layout-header))',
+  'under-header-toc': 'calc(100dvh - var(--layout-header) - 0.5rem)',
 };
 
 export const minHeight = { header: 'var(--layout-header)' };
