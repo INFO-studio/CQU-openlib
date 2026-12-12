@@ -74,7 +74,7 @@ export const FormChoice = <T extends string>({
             key={opt.value}
             className={cn(
               'flex items-center rounded-md border text-left text-sm transition-colors',
-              'has-[>[role="radio"]:focus-visible]:outline has-[>[role="radio"]:focus-visible]:outline-2 has-[>[role="radio"]:focus-visible]:outline-offset-2 has-[>[role="radio"]:focus-visible]:outline-primary',
+              '[&:has(>button:focus-visible)]:outline [&:has(>button:focus-visible)]:outline-2 [&:has(>button:focus-visible)]:outline-offset-2 [&:has(>button:focus-visible)]:outline-primary',
               selected
                 ? 'border-primary bg-primary-soft text-ink'
                 : 'border-line bg-panel text-muted hover:border-primary/40 hover:text-ink',
