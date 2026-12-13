@@ -73,11 +73,16 @@
 
 名单、日志与资源条目署名相互独立
 
-**教材默认不在条目末尾署名**（普通上传、代收或转交公开电子版只记名单与日志），仅同时满足两项才署：1. 电子版此前无法在公开网络找到；2. 信息提供者本人扫描
+**教材与试卷均属官方内容，默认不在课程页条目末尾署名**（普通上传、代收、转交或重整公开电子版只记贡献者名单与更新日志），仅以下例外在条目末尾署 `@`：
+
+- **教材**：同时满足 1. 电子版此前无法在公开网络找到；2. 信息提供者本人扫描
+- **试卷**：**回忆版**（`:l-tag:` 标为 `回忆版`）
+- **其它个人原创/整理资料**：笔记、知识点总结、复习文档、公式汇总、习题/网课答案、实验报告参考、讲解视频等正常署 `@`
 
 ```markdown
-    * [教材](https://api.cqu-openlib.cn/file?key=FILEKEY) - :l-book-open:`书名` - :l-user:`第一作者` - :l-printer:`出版社` @ [贡献者名](../contributor/贡献者名.md)␠␠
     * [公式汇总](https://api.cqu-openlib.cn/file?key=FILEKEY) @ [贡献者名](../contributor/贡献者名.md)␠␠
+    * [试卷](https://api.cqu-openlib.cn/file?key=FILEKEY) - :l-calendar:`2025秋` - :l-tag:`回忆版`（暂无答案） @ [贡献者名](../contributor/贡献者名.md)␠␠
+    * [教材](https://api.cqu-openlib.cn/file?key=FILEKEY) - :l-book-open:`书名` - :l-user:`第一作者` - :l-printer:`出版社` @ [贡献者名](../contributor/贡献者名.md)␠␠
 ```
 
 `@` 后**必留一空格**（勿写 `@[名字]`）；无个人页写 `@ 名字`
