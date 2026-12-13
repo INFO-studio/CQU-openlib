@@ -4,9 +4,7 @@ import { Fragment, type ReactNode, useMemo } from 'react';
 import BookmarkButton from '~/components/BookmarkButton';
 import DocsShell from '~/components/DocsShell';
 import HomeManualLink from '~/components/HomeManualLink';
-import { DocSkeleton } from '~/components/ui/skeleton';
 import { DocBaseContext } from '~/contexts/DocBaseContext';
-import { useDeferredFlag } from '~/hooks/useDeferredFlag';
 import { useHashScroll } from '~/hooks/useHashScroll';
 import { useTitle } from '~/hooks/useTitle';
 import { extractDescriptionFromAst } from '~/lib/docDescription';
@@ -27,6 +25,11 @@ const UpdatedMeta = ({ updated }: { updated: string }) => (
     编辑于 <time dateTime={updated}>{updated}</time>
   </p>
 );
+
+const HashScrollOnReveal = ({ ready }: { ready: boolean }) => {
+  useHashScroll(ready);
+  return null;
+};
 
 const resolvePagePath = (splat: string | undefined): string => {
   return decodePathname(splat?.replace(/\.mdx?$/i, '') || 'index');
@@ -141,10 +144,6 @@ const DocPage = ({ splat }: DocPageProps) => {
     },
   );
 
-  useHashScroll(isSuccess && Boolean(file));
-
-  const showDocSkeleton = useDeferredFlag(isPending);
-
   if (redirect?.to === '/') {
     return <Navigate to="/" replace />;
   }
@@ -164,11 +163,7 @@ const DocPage = ({ splat }: DocPageProps) => {
       );
     }
     if (isPending) {
-      return showDocSkeleton ? (
-        <DocSkeleton />
-      ) : (
-        <div className="min-h-[12rem]" aria-busy aria-label="文档加载中" />
-      );
+      return null;
     }
     if (isError) {
       return (
@@ -201,6 +196,7 @@ const DocPage = ({ splat }: DocPageProps) => {
 
     return (
       <DocBaseContext.Provider value={file.baseDir}>
+        <HashScrollOnReveal ready={isSuccess && Boolean(file)} />
         <article className="min-w-0 docs-prose">
           {!hasH1 ? (
             <>
@@ -296,6 +292,10 @@ const DocPage = ({ splat }: DocPageProps) => {
     );
   })();
 
-  return <DocsShell toc={toc}>{body}</DocsShell>;
+  return (
+    <DocsShell toc={toc} contentPending={isPending}>
+      {body}
+    </DocsShell>
+  );
 };
 export default DocPage;

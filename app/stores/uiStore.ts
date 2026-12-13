@@ -1,9 +1,11 @@
 import { createGlobalStore } from 'hox';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 export const [useUiStore, getUiStore] = createGlobalStore(() => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  /** Tracks which section's desktop sidebar is currently revealed on screen. */
+  const revealedSectionRef = useRef<string | null>(null);
 
   const openSearch = useCallback(() => setSearchOpen(true), []);
   const closeSearch = useCallback(() => setSearchOpen(false), []);
@@ -19,5 +21,6 @@ export const [useUiStore, getUiStore] = createGlobalStore(() => {
     setSidebarOpen,
     openSidebar,
     closeSidebar,
+    revealedSectionRef,
   };
 });

@@ -7,17 +7,20 @@ import SearchDialog from '~/components/SearchDialog';
 import Sidebar from '~/components/Sidebar';
 import SiteHeader from '~/components/SiteHeader';
 import Toc, { type TocItem } from '~/components/Toc';
-import { NavSkeleton } from '~/components/ui/skeleton';
+import { DocSkeleton, NavSkeleton } from '~/components/ui/skeleton';
 import { useDeferredFlag } from '~/hooks/useDeferredFlag';
 import { cn } from '~/lib/cn';
 import { sectionForPath } from '~/lib/nav';
 import { cleanPath, decodePathname } from '~/lib/paths';
+import { resolveShellReveal } from '~/lib/shellReveal';
 import { useNavIndex } from '~/queries/nav';
 import { useUiStore } from '~/stores/uiStore';
 
 type Props = {
   children: ReactNode;
   toc?: TocItem[];
+  /** True while the page's primary content (title + body + toc) is still loading. */
+  contentPending?: boolean;
   /** Desktop left column slot (e.g. form back). */
   leftRail?: ReactNode;
   /** Keep site chrome while allowing an app-like page to own the full body. */
@@ -27,6 +30,7 @@ type Props = {
 const DocsShell = ({
   children,
   toc = [],
+  contentPending = false,
   leftRail,
   fullBleed = false,
 }: Props) => {
@@ -34,29 +38,50 @@ const DocsShell = ({
     select: (s) => cleanPath(decodePathname(s.location.pathname)),
   });
   const { data: index, error, isPending, isError, refetch } = useNavIndex();
-  const loading = isPending && !index;
+  const navPending = isPending && !index;
+  const navReady = Boolean(index);
   const errorMessage =
     isError && !index
       ? error instanceof Error
         ? error.message
         : '目录加载失败'
       : null;
-  const { searchOpen, openSearch, closeSearch, sidebarOpen, closeSidebar } =
-    useUiStore();
+  const {
+    searchOpen,
+    openSearch,
+    closeSearch,
+    sidebarOpen,
+    closeSidebar,
+    revealedSectionRef,
+  } = useUiStore();
 
   const section = useMemo(() => sectionForPath(pathname), [pathname]);
   const sectionData = index?.sections.find((s) => s.id === section?.id);
   const isCourse = section?.id === 'course';
-  const wantsSidebar = Boolean(section);
+  const showLeftRail = Boolean(leftRail);
+  const wantsSidebar = !fullBleed && !showLeftRail && Boolean(section);
   const hasSidebar = Boolean(
     section && sectionData && sectionData.tree.length > 0,
   );
-  const showNavSkeleton = useDeferredFlag(loading);
-  const showSidebarChrome =
-    wantsSidebar && (loading || Boolean(errorMessage) || hasSidebar);
-  const showLeftRail = Boolean(leftRail);
-  const showLeftColumn = showSidebarChrome || showLeftRail;
+
+  const reveal = resolveShellReveal({
+    wantsSidebar,
+    sectionId: wantsSidebar ? (section?.id ?? null) : null,
+    navPending: wantsSidebar && navPending,
+    navReady,
+    contentPending,
+    revealedSectionId: fullBleed ? null : revealedSectionRef.current,
+  });
+
+  useEffect(() => {
+    revealedSectionRef.current = fullBleed
+      ? null
+      : reveal.nextRevealedSectionId;
+  });
+
+  const showStageSkeleton = useDeferredFlag(reveal.stagePending);
   const hasToc = toc.length > 0;
+  const showRightToc = reveal.showContent && hasToc;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -79,8 +104,8 @@ const DocsShell = ({
 
   const sidebarBody = (() => {
     if (!wantsSidebar) return null;
-    if (loading) {
-      return showNavSkeleton ? <NavSkeleton course={isCourse} /> : null;
+    if (!reveal.showSidebar) {
+      return showStageSkeleton ? <NavSkeleton course={isCourse} /> : null;
     }
     if (errorMessage) {
       return (
@@ -101,6 +126,17 @@ const DocsShell = ({
       );
     }
     return null;
+  })();
+
+  const showLeftColumn = showLeftRail || sidebarBody !== null;
+
+  const mainBody = (() => {
+    if (fullBleed || reveal.showContent) return children;
+    return showStageSkeleton ? (
+      <DocSkeleton />
+    ) : (
+      <div className="min-h-[12rem]" aria-busy aria-label="文档加载中" />
+    );
   })();
 
   return (
@@ -130,7 +166,11 @@ const DocsShell = ({
             className={cn(
               // Desktop: top pad matches main (2× the old py-2); mobile drawer untouched.
               'hidden lg:sticky lg:top-header lg:block lg:h-under-header lg:pt-4 lg:pb-2',
-              isCourse && hasSidebar && !loading && !errorMessage
+              isCourse &&
+                reveal.showSidebar &&
+                hasSidebar &&
+                !navPending &&
+                !errorMessage
                 ? 'lg:flex lg:flex-col lg:overflow-hidden'
                 : showLeftRail
                   ? 'lg:flex lg:flex-col lg:items-start lg:justify-start'
@@ -152,17 +192,17 @@ const DocsShell = ({
             fullBleed ? 'p-0' : 'py-3 lg:pt-4',
           )}
         >
-          {children}
+          {mainBody}
         </main>
 
         {fullBleed ? null : (
           <aside
             className={cn(
               'sticky top-header-toc hidden h-under-header-toc overflow-y-auto pt-4 pb-2 xl:block',
-              hasToc ? undefined : 'xl:invisible xl:pointer-events-none',
+              showRightToc ? undefined : 'xl:invisible xl:pointer-events-none',
             )}
           >
-            {hasToc ? <Toc items={toc} /> : null}
+            {showRightToc ? <Toc items={toc} /> : null}
           </aside>
         )}
       </div>
@@ -172,7 +212,7 @@ const DocsShell = ({
         onClose={closeSidebar}
         pathname={pathname}
         index={index ?? null}
-        navLoading={loading}
+        navLoading={navPending}
         navError={errorMessage}
         onRetryNav={() => void refetch()}
       />

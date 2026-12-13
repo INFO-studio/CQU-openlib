@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import DocLink from '~/components/DocLink';
 import DocsShell from '~/components/DocsShell';
 import { InfoPopover } from '~/components/ui/info-popover';
@@ -149,6 +149,18 @@ const GraduationPage = () => {
     void navigate({ search: buildGraduationSearch(next) });
   };
 
+  const initialSettledRef = useRef(false);
+  const initialQueriesPending =
+    manifestQuery.isPending ||
+    (!manifestQuery.isError &&
+      Boolean(manifest) &&
+      (overviewQuery.isPending || detailQuery.isPending));
+  if (!initialQueriesPending) {
+    initialSettledRef.current = true;
+  }
+  const initialContentPending =
+    !initialSettledRef.current && initialQueriesPending;
+
   if (manifestQuery.isError) {
     return (
       <DocsShell>
@@ -169,16 +181,8 @@ const GraduationPage = () => {
     );
   }
 
-  if (!manifest) {
-    return (
-      <DocsShell>
-        <div className="docs-prose min-w-0">
-          <h1>毕业去向</h1>
-          <Bone className="h-10 w-full rounded-md" />
-          <Bone className="mt-5 h-64 w-full rounded-md" />
-        </div>
-      </DocsShell>
-    );
+  if (!manifest || initialContentPending) {
+    return <DocsShell contentPending>{null}</DocsShell>;
   }
 
   const collegeName = manifest.colleges.find(

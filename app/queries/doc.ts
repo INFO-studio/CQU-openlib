@@ -3,6 +3,7 @@ import { queryKeys } from '~/queries/keys';
 import type { MnRoot } from '~/types/mdast';
 import { frontmatterFromAst } from '~/utils/docFrontmatter';
 import { fetchDocMarkdown } from '~/utils/fetchDocMarkdown';
+import { preloadDocComponents } from '~/utils/parser/parserHtml';
 import { placeholderMap } from '~/utils/placeholderMap';
 import preprocess from '~/utils/preprocess';
 import { removePosition } from '~/utils/remark';
@@ -30,7 +31,9 @@ export const loadDocAst = async (
     )) as MnRoot;
     ast.children = [...(ast.children ?? []), ...(template.children ?? [])];
   }
-  return { ast: removePosition(ast) as MnRoot, baseDir: value.baseDir };
+  const cleanAst = removePosition(ast) as MnRoot;
+  await preloadDocComponents(cleanAst);
+  return { ast: cleanAst, baseDir: value.baseDir };
 };
 export const docAstQueryOptions = (page: string, processor: DocProcessor) => {
   return queryOptions({
