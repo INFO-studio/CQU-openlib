@@ -65,9 +65,12 @@ const preprocessContentTabs: Preprocess = (lines) => {
   const out: string[] = [];
   const stack: Group[] = [];
 
+  const indentToken = (indent: number, token: string) =>
+    `${' '.repeat(indent)}${token}`;
+
   const closeTop = () => {
     const top = stack.pop();
-    if (top) out.push(TOKENS[top.kind].end);
+    if (top) out.push(indentToken(top.indent, TOKENS[top.kind].end));
   };
 
   const closeWhile = (shouldClose: (group: Group) => boolean) => {
@@ -90,10 +93,10 @@ const preprocessContentTabs: Preprocess = (lines) => {
         closeTop();
       }
       if (!stack.length || stack.at(-1)!.indent < head.indent) {
-        out.push(TOKENS[head.kind].start);
+        out.push(indentToken(head.indent, TOKENS[head.kind].start));
         stack.push(head);
       }
-      out.push(TOKENS[head.kind].item, cur);
+      out.push(indentToken(head.indent, TOKENS[head.kind].item), cur);
       continue;
     }
 

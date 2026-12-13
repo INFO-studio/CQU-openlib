@@ -14,9 +14,9 @@ describe('preprocessImageGallery', () => {
         '    </ImageGallery>',
       ]),
     ).toEqual([
-      IMAGE_GALLERY_START,
+      `    ${IMAGE_GALLERY_START}`,
       '    ![证据](a.webp){:preview}',
-      IMAGE_GALLERY_END,
+      `    ${IMAGE_GALLERY_END}`,
     ]);
   });
 

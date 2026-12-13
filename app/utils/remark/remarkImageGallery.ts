@@ -6,7 +6,7 @@ import {
 } from '~/utils/preprocess/placeholders';
 
 const isHtml = (node: Mn, value: string) =>
-  node.type === 'html' && node.value === value;
+  node.type === 'html' && node.value.trim() === value;
 
 const previewImageFromParagraph = (node: Mn): MnImage | null => {
   if (node.type !== 'paragraph' || node.children?.length !== 1) return null;

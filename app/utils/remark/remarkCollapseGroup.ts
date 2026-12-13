@@ -7,7 +7,7 @@ import {
 } from '~/utils/preprocess/placeholders';
 
 const isHtml = (node: Mn, value: string) =>
-  node.type === 'html' && node.value === value;
+  node.type === 'html' && node.value.trim() === value;
 
 const trimLeadingBreaksAndSpace = (nodes: Mn[]): Mn[] => {
   const rest = [...nodes];

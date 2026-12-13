@@ -6,6 +6,7 @@ import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { describe, expect, it } from 'vite-plus/test';
 import type { Mn, MnTabs } from '~/types/mdast';
+import { createDocProcessor } from '~/utils/docProcessor';
 import preprocess from '~/utils/preprocess';
 import {
   remarkAttrList,
@@ -172,5 +173,67 @@ describe('nested content tabs', () => {
     expect(body0).toContain('安装字体');
     expect(body1).toContain('下载后解压');
     expect(body1).toContain('ttf');
+  });
+
+  it('nests multi-level content tabs, collapses, and galleries inside an indented admonition (程序设计进阶实践)', () => {
+    const processor = createDocProcessor();
+    const raw = readFileSync(
+      resolve('public/doc/course/程序设计进阶实践.md'),
+      'utf8',
+    );
+    const ast = processor.runSync(
+      processor.parse(preprocess(raw)),
+    ) as unknown as Mn;
+
+    const courseTabs = firstTabs(ast);
+    expect(courseTabs).toBeTruthy();
+    const firstCourseChildren = courseTabs!.items[0]!.children;
+
+    // Only the bullet list and the collapsible admonition should sit directly under CST23103
+    const admonition = firstCourseChildren.find((n) => n.type === 'admonition');
+    expect(admonition).toBeTruthy();
+    if (admonition?.type !== 'admonition') {
+      throw new Error('expected admonition');
+    }
+    expect(admonition.collapse).toBe('closed');
+    expect(firstCourseChildren.some((n) => n.type === 'tabs')).toBe(false);
+
+    // The "知识点 / 周练习" tabs must live inside the admonition body
+    const innerTabs = firstTabs({
+      type: 'root',
+      children: admonition.children,
+    } as Mn);
+    expect(innerTabs).toBeTruthy();
+    expect(tabTitleText(innerTabs!, 0)).toBe('知识点');
+    expect(tabTitleText(innerTabs!, 1)).toBe('周练习');
+
+    // Also verify collapseGroup and imageGallery stay inside an indented admonition
+    const mixed = [
+      '=== "外层"',
+      '    ??? note "折叠提示"',
+      '        ^^^ 子折叠一',
+      '            内容一',
+      '        <ImageGallery>',
+      '        ![图注](/assets/doc/demo.webp){:preview}',
+      '        </ImageGallery>',
+      '=== "第二项"',
+      '    末尾',
+    ].join('\n');
+    const mixedAst = processor.runSync(
+      processor.parse(preprocess(mixed)),
+    ) as unknown as Mn;
+    const outer = firstTabs(mixedAst)!;
+    expect(outer.items).toHaveLength(2);
+    const nestedAdm = outer.items[0]!.children.find(
+      (n) => n.type === 'admonition',
+    );
+    expect(nestedAdm?.type).toBe('admonition');
+    if (nestedAdm?.type !== 'admonition') {
+      throw new Error('expected admonition');
+    }
+    expect((nestedAdm.children ?? []).map((n) => n.type)).toEqual([
+      'collapseGroup',
+      'imageGallery',
+    ]);
   });
 });
