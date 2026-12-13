@@ -166,9 +166,9 @@ const ScopeBar = ({ manifest, scope, onChange }: Props) => {
         </Dialog.Trigger>
 
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-modal bg-backdrop" />
+          <Dialog.Backdrop className="fixed inset-0 z-modal modal-backdrop" />
           <Dialog.Popup
-            className="fixed right-0 bottom-0 left-0 z-modal flex flex-col gap-3 rounded-t-xl border-t border-line bg-panel p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl outline-none"
+            className="fixed right-0 bottom-0 left-0 z-modal flex flex-col gap-3 rounded-t-xl border-t border-line bg-panel p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl outline-none modal-sheet-dissolve"
             aria-label="筛选毕业去向"
           >
             <div className="flex items-center gap-2">

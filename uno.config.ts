@@ -63,20 +63,12 @@ export default defineConfig({
       keyframes: {
         'skeleton-shimmer':
           '{0%{background-position:100% 0}100%{background-position:-100% 0}}',
-        'tab-in-right':
-          '{from{opacity:0;transform:translate3d(0.6rem,0,0)}to{opacity:1;transform:none}}',
-        'tab-in-left':
-          '{from{opacity:0;transform:translate3d(-0.6rem,0,0)}to{opacity:1;transform:none}}',
       },
       durations: {
         'skeleton-shimmer': '1.35s',
-        'tab-in-right': '0.2s',
-        'tab-in-left': '0.2s',
       },
       timingFns: {
         'skeleton-shimmer': 'ease-in-out',
-        'tab-in-right': 'cubic-bezier(0.2, 0, 0, 1)',
-        'tab-in-left': 'cubic-bezier(0.2, 0, 0, 1)',
       },
       counts: {
         'skeleton-shimmer': 'infinite',
@@ -97,6 +89,23 @@ export default defineConfig({
     'cqu-logo-container':
       'mx-auto my-5 box-border flex h-64 w-64 max-w-full items-center justify-center rounded-[5px] bg-[#eee] p-2.5 [&_img]:m-0 [&_img]:block [&_img]:h-auto [&_img]:max-h-full [&_img]:w-auto [&_img]:max-w-full [&_img]:object-contain',
     'cqu-logo': 'm-0! block h-auto max-h-full w-auto max-w-full object-contain',
+    /* Launchpad-style optical blur-dissolve for modal overlays and popups. */
+    'modal-backdrop':
+      'bg-backdrop opacity-100 backdrop-blur-[4px] transition-[opacity,backdrop-filter] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-[starting-style]:opacity-0 data-[starting-style]:backdrop-blur-none data-[ending-style]:opacity-0 data-[ending-style]:backdrop-blur-none data-[ending-style]:duration-[160ms] data-[ending-style]:ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none',
+    'modal-dissolve':
+      'scale-100 opacity-100 transition-[opacity,transform,filter] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-[starting-style]:scale-[0.98] data-[starting-style]:opacity-0 data-[starting-style]:blur-[8px] data-[ending-style]:scale-[0.985] data-[ending-style]:opacity-0 data-[ending-style]:blur-[6px] data-[ending-style]:duration-[160ms] data-[ending-style]:ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none',
+    'modal-sheet-dissolve':
+      'translate-y-0 opacity-100 transition-[opacity,transform,filter] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-[starting-style]:translate-y-2 data-[starting-style]:opacity-0 data-[starting-style]:blur-[6px] data-[ending-style]:translate-y-1.5 data-[ending-style]:opacity-0 data-[ending-style]:blur-[5px] data-[ending-style]:duration-[160ms] data-[ending-style]:ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none',
+    'modal-drawer-dissolve':
+      'translate-x-0 opacity-100 transition-[opacity,transform,filter] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-[starting-style]:-translate-x-2 data-[starting-style]:opacity-0 data-[starting-style]:blur-[6px] data-[ending-style]:-translate-x-1.5 data-[ending-style]:opacity-0 data-[ending-style]:blur-[5px] data-[ending-style]:duration-[160ms] data-[ending-style]:ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none',
+    /* Anchored popups (Select / Popover) unfold from their trigger origin. */
+    'popup-dissolve':
+      'origin-[var(--transform-origin)] translate-y-0 scale-100 opacity-100 transition-[opacity,transform,filter] duration-[180ms] ease-[cubic-bezier(0.22,1,0.36,1)] data-[starting-style]:scale-[0.96] data-[starting-style]:opacity-0 data-[starting-style]:blur-[4px] data-[starting-style]:data-[side=bottom]:-translate-y-1 data-[starting-style]:data-[side=top]:translate-y-1 data-[ending-style]:scale-[0.97] data-[ending-style]:opacity-0 data-[ending-style]:blur-[3px] data-[ending-style]:duration-[130ms] data-[ending-style]:ease-[cubic-bezier(0.4,0,1,1)] motion-reduce:transition-none',
+    /* Smooth border + soft halo transition on form inputs; focus+hover stacks cleanly over hover. */
+    'field-focus':
+      'border-line shadow-[0_0_0_0px_transparent] transition-[border-color,box-shadow,background-color] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-rule focus:border-primary focus:shadow-[0_0_0_3px_var(--c-primary-faint)] focus:hover:border-primary focus:hover:shadow-[0_0_0_3px_var(--c-primary-soft)] motion-reduce:transition-none',
+    'field-focus-within':
+      'border-line shadow-[0_0_0_0px_transparent] transition-[border-color,box-shadow,background-color] duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-rule focus-within:border-primary focus-within:shadow-[0_0_0_3px_var(--c-primary-faint)] focus-within:hover:border-primary focus-within:hover:shadow-[0_0_0_3px_var(--c-primary-soft)] motion-reduce:transition-none',
   },
   // Emitted into HTML via preprocess / markdown — not always visible to the scanner.
   safelist: ['docs-figcaption', 'cqu-logo-container', 'cqu-logo'],

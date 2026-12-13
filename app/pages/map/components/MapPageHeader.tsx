@@ -1,6 +1,4 @@
-import { Dialog } from '@base-ui/react/dialog';
 import { Link } from '@tanstack/react-router';
-import { Menu } from 'lucide-react';
 import DocLink from '~/components/DocLink';
 import { InfoPopover } from '~/components/ui/info-popover';
 import { SelectField, type SelectOption } from '~/components/ui/select';
@@ -35,7 +33,7 @@ const MapPageHeader = ({
         className="max-w-full rounded-md"
       />
     </div>
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="flex shrink-0 items-center">
       <InfoPopover ariaLabel="查看地图来源信息">
         <p className="m-0 leading-relaxed text-muted">
           本页孵化自{' '}
@@ -68,12 +66,6 @@ const MapPageHeader = ({
           联系我们。
         </p>
       </InfoPopover>
-      <Dialog.Trigger
-        className="grid h-8 w-8 place-items-center rounded-md text-icon-strong hover:bg-mist md:hidden"
-        aria-label="打开地点列表"
-      >
-        <Menu size={18} />
-      </Dialog.Trigger>
     </div>
   </header>
 );

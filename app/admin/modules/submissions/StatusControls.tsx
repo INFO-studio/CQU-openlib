@@ -107,7 +107,7 @@ export const StatusControls = ({ item, onUpdated, onUnauthorized }: Props) => {
             value={note}
             onChange={(ev) => setNote(ev.target.value)}
             placeholder="可选：记录处理说明"
-            className="min-h-[3.2rem] w-full resize-y rounded-md border border-line bg-panel px-2.5 py-2 text-[0.86rem] transition-colors focus:border-primary"
+            className="min-h-[3.2rem] w-full resize-y rounded-md border bg-panel px-2.5 py-2 text-[0.86rem] outline-none field-focus"
           />
           <button
             type="submit"

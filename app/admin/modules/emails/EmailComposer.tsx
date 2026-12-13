@@ -29,7 +29,7 @@ type Props = {
 type Pending = { id: string; expiresAt: string | null };
 
 const FIELD =
-  'w-full rounded-md border border-line bg-elev px-2.5 py-1.5 font-mono text-[0.84rem] transition-colors focus:border-primary disabled:text-icon';
+  'w-full rounded-md border bg-elev px-2.5 py-1.5 font-mono text-[0.84rem] outline-none field-focus disabled:text-icon';
 
 /** Parent keys this by reply target, so switching mails resets the draft. */
 export const EmailComposer = ({ draft, onSent, onUnauthorized }: Props) => {
@@ -142,7 +142,7 @@ export const EmailComposer = ({ draft, onSent, onUnauthorized }: Props) => {
           onChange={(e) => setText(e.target.value)}
           rows={7}
           placeholder="直接写正文，落款由模板补上。"
-          className="w-full resize-y rounded-md border border-line bg-elev px-2.5 py-2 text-[0.88rem] leading-relaxed transition-colors focus:border-primary disabled:text-muted"
+          className="w-full resize-y rounded-md border bg-elev px-2.5 py-2 text-[0.88rem] leading-relaxed outline-none field-focus disabled:text-muted"
         />
       </label>
 
@@ -172,7 +172,7 @@ export const EmailComposer = ({ draft, onSent, onUnauthorized }: Props) => {
               spellCheck={false}
               // biome-ignore lint/a11y/noAutofocus: the only field left to fill
               autoFocus
-              className="w-[9.5rem] rounded-md border border-line bg-elev px-2.5 py-1.5 font-mono text-[0.9rem] uppercase tracking-[0.14em] transition-colors focus:border-primary"
+              className="w-[9.5rem] rounded-md border bg-elev px-2.5 py-1.5 font-mono text-[0.9rem] uppercase tracking-[0.14em] outline-none field-focus"
             />
             <button
               type="button"

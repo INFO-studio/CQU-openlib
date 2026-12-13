@@ -57,7 +57,7 @@ export const InfoPopover = ({ ariaLabel, children, className }: Props) => {
           align="end"
         >
           <Popover.Popup
-            className="w-[min(24rem,calc(100vw-1.5rem))] origin-[var(--transform-origin)] rounded-md border border-line bg-elev p-4 text-sm text-ink shadow-[var(--shadow-popover)] outline-none"
+            className="w-[min(24rem,calc(100vw-1.5rem))] rounded-md border border-line bg-elev p-4 text-sm text-ink shadow-[var(--shadow-popover)] outline-none popup-dissolve"
             onPointerEnter={openOnHover}
             onPointerLeave={closeAfterHover}
           >

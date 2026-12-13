@@ -150,7 +150,7 @@ export const FilterRail = ({
       aria-label="筛选"
       className="order-first grid gap-4 self-start sm:grid-cols-2 xl:order-none xl:sticky xl:top-6 xl:grid-cols-1"
     >
-      <div className="flex items-center gap-2 rounded-lg border border-line bg-panel px-2.5 py-2 transition-colors focus-within:border-primary sm:col-span-2 xl:col-span-1">
+      <div className="flex items-center gap-2 rounded-lg border bg-panel px-2.5 py-2 field-focus-within sm:col-span-2 xl:col-span-1">
         <Search size={14} aria-hidden className="shrink-0 text-icon" />
         <input
           ref={inputRef}

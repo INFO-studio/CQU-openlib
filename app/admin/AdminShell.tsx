@@ -196,8 +196,8 @@ const FlowHelp = () => (
       <CircleHelp size={18} aria-hidden />
     </Dialog.Trigger>
     <Dialog.Portal>
-      <Dialog.Backdrop className="fixed inset-0 z-modal bg-backdrop" />
-      <Dialog.Popup className="theme-dark fixed top-1/2 left-1/2 z-modal max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-line bg-panel p-4 text-ink shadow-2xl outline-none">
+      <Dialog.Backdrop className="fixed inset-0 z-modal modal-backdrop" />
+      <Dialog.Popup className="theme-dark fixed top-1/2 left-1/2 z-modal max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl border border-line bg-panel p-4 text-ink shadow-2xl outline-none modal-dissolve">
         <div className="flex items-center gap-2">
           <Dialog.Title className="m-0 flex-1 font-display text-lg font-semibold">
             操作说明
@@ -234,7 +234,7 @@ const FlowHelp = () => (
 
 const LABEL = 'mt-4 block font-mono text-[0.72rem] tracking-wider text-icon';
 const INPUT =
-  'mt-1.5 block w-full rounded-lg border border-line bg-elev px-3 py-2.5 font-mono text-[0.9rem] transition-colors focus:border-primary';
+  'mt-1.5 block w-full rounded-lg border bg-elev px-3 py-2.5 font-mono text-[0.9rem] outline-none field-focus';
 
 type GateStep =
   | { kind: 'choose' }

@@ -1,9 +1,9 @@
 import type { InputHTMLAttributes } from 'react';
 import { cn } from '~/lib/cn';
 
-/** Shared with Textarea — single focus cue (border only). */
+/** Shared with Textarea — smooth border + soft halo transition on focus. */
 export const fieldClass =
-  'cquol-field mt-2 w-full rounded-md border border-line bg-panel px-3.5 py-2.5 text-ink outline-none transition-colors focus:border-primary focus-visible:outline-none';
+  'cquol-field mt-2 w-full rounded-md border bg-panel px-3.5 py-2.5 text-ink outline-none field-focus focus-visible:outline-none';
 
 type Props = InputHTMLAttributes<HTMLInputElement>;
 

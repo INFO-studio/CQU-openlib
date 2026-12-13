@@ -349,10 +349,10 @@ export const ImagePreview = ({ src, alt, children, className }: Props) => {
         }}
       >
         <Dialog.Portal>
-          <Dialog.Backdrop className="fixed inset-0 z-modal bg-backdrop" />
+          <Dialog.Backdrop className="fixed inset-0 z-modal modal-backdrop" />
           <Dialog.Popup
             ref={popupRef}
-            className="fixed inset-0 z-modal flex touch-none flex-col outline-none"
+            className="fixed inset-0 z-modal flex touch-none flex-col outline-none modal-dissolve"
             aria-label={alt || '图片预览'}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}

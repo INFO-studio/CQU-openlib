@@ -59,4 +59,28 @@ describe('theme utilities', () => {
 
     expect(dead).toEqual([]);
   });
+
+  it('keeps focused field border higher specificity than hover border', async () => {
+    const uno = await createGenerator(config);
+    const { css } = await uno.generate(
+      [
+        'field-focus',
+        'field-focus-within',
+        'focus-visible:hover:border-primary',
+        'data-[popup-open]:hover:border-primary',
+      ],
+      { preflights: false },
+    );
+
+    expect(css).toContain(
+      '.field-focus:hover:focus{border-color:var(--c-primary)',
+    );
+    expect(css).toContain(
+      '.field-focus-within:hover:focus-within{border-color:var(--c-primary)',
+    );
+    expect(css).toContain(':hover:focus-visible{border-color:var(--c-primary)');
+    expect(css).toContain(
+      ':hover[data-popup-open]{border-color:var(--c-primary)',
+    );
+  });
 });

@@ -153,9 +153,9 @@ const MapPage = () => {
               </aside>
             ) : (
               <Dialog.Portal>
-                <Dialog.Backdrop className="fixed right-0 bottom-0 left-0 top-[calc(var(--layout-header)+3.25rem)] z-modal bg-backdrop" />
+                <Dialog.Backdrop className="fixed right-0 bottom-0 left-0 top-[calc(var(--layout-header)+3.25rem)] z-modal modal-backdrop" />
                 <Dialog.Popup
-                  className="fixed bottom-0 left-0 top-[calc(var(--layout-header)+3.25rem)] z-modal flex w-[min(22rem,88vw)] flex-col border-r border-line bg-panel shadow-2xl outline-none"
+                  className="fixed bottom-0 left-0 top-[calc(var(--layout-header)+3.25rem)] z-modal flex w-[min(22rem,88vw)] flex-col border-r border-line bg-panel shadow-2xl outline-none modal-drawer-dissolve"
                   aria-label="校园地点"
                 >
                   <MapSidebarContent

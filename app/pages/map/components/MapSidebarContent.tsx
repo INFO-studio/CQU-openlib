@@ -138,7 +138,7 @@ const MapSidebarContent = ({
       </div>
     ) : null}
     <div className="flex gap-2 border-b border-line p-3">
-      <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md border border-line bg-paper px-3 focus-within:border-primary">
+      <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md border bg-paper px-3 field-focus-within">
         <Search size={15} className="shrink-0 text-icon-strong" aria-hidden />
         <span className="sr-only">搜索地点</span>
         <input

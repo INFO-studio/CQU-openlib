@@ -1,10 +1,12 @@
+import { useNavigate } from '@tanstack/react-router';
 import { X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type MouseEvent, useEffect, useMemo, useState } from 'react';
 import CourseSidebar from '~/components/CourseSidebar';
 import DocLink from '~/components/DocLink';
 import NavLoadError from '~/components/NavLoadError';
 import Sidebar from '~/components/Sidebar';
 import { NavSkeleton } from '~/components/ui/skeleton';
+import { Tabs, type TabsItem } from '~/components/ui/tabs';
 import { useDeferredFlag } from '~/hooks/useDeferredFlag';
 import { cn } from '~/lib/cn';
 import {
@@ -26,116 +28,6 @@ type Props = {
   onRetryNav?: () => void;
 };
 
-const HScrollTabs = ({
-  value,
-  onChange,
-  onNavigate,
-}: {
-  value: string;
-  onChange: (id: string) => void;
-  onNavigate: () => void;
-}) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const [canLeft, setCanLeft] = useState(false);
-  const [canRight, setCanRight] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const update = () => {
-      setCanLeft(el.scrollLeft > 2);
-      setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
-    };
-    update();
-    el.addEventListener('scroll', update, { passive: true });
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => {
-      el.removeEventListener('scroll', update);
-      ro.disconnect();
-    };
-  }, [value]);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const active = el.querySelector<HTMLElement>('[data-active="true"]');
-    active?.scrollIntoView({ inline: 'center', block: 'nearest' });
-  }, [value]);
-
-  return (
-    <div className="relative isolate border-b border-line">
-      <nav
-        ref={ref}
-        aria-label="站点大类"
-        className="flex gap-0 overflow-x-auto px-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {SITE_NAV_ITEMS.map((section) => {
-          const active = section.id === value;
-          const className = cn(
-            'relative shrink-0 px-3 py-2.5 text-[0.8125rem] no-underline transition-colors',
-            active ? 'font-medium text-ink' : 'text-muted hover:text-ink',
-          );
-          if (section.kind === 'app') {
-            return (
-              <DocLink
-                key={section.id}
-                path={section.path}
-                onNavigate={onNavigate}
-                aria-current={active ? 'page' : undefined}
-                data-active={active ? 'true' : undefined}
-                className={className}
-              >
-                {section.label}
-                <span
-                  aria-hidden
-                  className={cn(
-                    'pointer-events-none absolute inset-x-2 bottom-0 h-[2px] rounded-full',
-                    active ? 'bg-primary' : 'bg-transparent',
-                  )}
-                />
-              </DocLink>
-            );
-          }
-          return (
-            <button
-              key={section.id}
-              type="button"
-              aria-pressed={active}
-              data-active={active || undefined}
-              onClick={() => onChange(section.id)}
-              className={className}
-            >
-              {section.label}
-              <span
-                aria-hidden
-                className={cn(
-                  'pointer-events-none absolute inset-x-2 bottom-0 h-[2px] rounded-full',
-                  active ? 'bg-primary' : 'bg-transparent',
-                )}
-              />
-            </button>
-          );
-        })}
-      </nav>
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-panel to-transparent transition-opacity',
-          canLeft ? 'opacity-100' : 'opacity-0',
-        )}
-      />
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-panel to-transparent transition-opacity',
-          canRight ? 'opacity-100' : 'opacity-0',
-        )}
-      />
-    </div>
-  );
-};
-
 const MobileNavDrawer = ({
   open,
   onClose,
@@ -145,6 +37,7 @@ const MobileNavDrawer = ({
   navError = null,
   onRetryNav,
 }: Props) => {
+  const navigate = useNavigate();
   const routeSection = useMemo(() => sectionForPath(pathname), [pathname]);
   const defaultBrowseId = NAV_SECTIONS_VISIBLE[0]!.id;
   const [browseId, setBrowseId] = useState(() =>
@@ -184,6 +77,43 @@ const MobileNavDrawer = ({
     };
   }, [open, onClose]);
 
+  const navTabItems: TabsItem[] = useMemo(
+    () =>
+      SITE_NAV_ITEMS.map((section) => ({
+        key: section.id,
+        title: section.label,
+        render:
+          section.kind === 'app' ? (
+            <a
+              href={section.path}
+              onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+                if (
+                  event.defaultPrevented ||
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                ) {
+                  return;
+                }
+                event.preventDefault();
+                onClose();
+                void navigate({ to: '/map' });
+              }}
+            >
+              {section.label}
+            </a>
+          ) : undefined,
+      })),
+    [navigate, onClose],
+  );
+
+  const activeTabIndex = Math.max(
+    0,
+    SITE_NAV_ITEMS.findIndex((section) => section.id === activeNavId),
+  );
+
   const browseSection =
     NAV_SECTIONS.find((s) => s.id === browseId) ?? NAV_SECTIONS[0]!;
   const browseData = index?.sections.find((s) => s.id === browseSection.id);
@@ -200,22 +130,34 @@ const MobileNavDrawer = ({
       inert={!open}
     >
       <div
+        aria-hidden="true"
+        onClick={onClose}
+        className={cn(
+          'absolute inset-0 bg-backdrop backdrop-blur-[3px] transition-[opacity,backdrop-filter] motion-reduce:transition-none',
+          open
+            ? 'opacity-100 duration-[260ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+            : 'opacity-0 backdrop-blur-none duration-[200ms] ease-[cubic-bezier(0.4,0,1,1)]',
+        )}
+      />
+      <div
         role="dialog"
         aria-modal="true"
         aria-label="站点目录"
         className={cn(
-          'absolute inset-0 flex flex-col bg-panel/95 backdrop-blur-2xl transition-opacity duration-200',
-          open ? 'opacity-100' : 'opacity-0',
+          'absolute inset-0 flex flex-col bg-panel/95 shadow-2xl backdrop-blur-2xl transition-transform motion-reduce:transition-none',
+          open
+            ? 'translate-x-0 duration-[280ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+            : '-translate-x-full duration-[210ms] ease-[cubic-bezier(0.4,0,1,1)]',
         )}
       >
-        <header className="flex h-header shrink-0 items-center justify-between gap-3 border-b border-line px-4">
+        <header className="flex h-header shrink-0 items-center justify-between gap-3 border-b border-line px-3 md:px-5">
           <h2 className="text-base font-semibold tracking-tight text-ink">
             目录
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full text-icon hover:bg-mist hover:text-icon-strong"
+            className="-mr-2 inline-flex h-8 w-8 items-center justify-center rounded text-icon transition-colors hover:bg-mist hover:text-icon-strong"
             aria-label="关闭"
           >
             <X size={18} />
@@ -223,13 +165,19 @@ const MobileNavDrawer = ({
         </header>
 
         <div className="shrink-0">
-          <HScrollTabs
-            value={activeNavId}
-            onChange={(id) => {
-              setBrowseId(id);
-              setActiveNavId(id);
+          <Tabs
+            items={navTabItems}
+            value={activeTabIndex}
+            ariaLabel="站点大类"
+            className="my-0"
+            barClassName="mb-0"
+            listClassName="px-3 md:px-5"
+            onSelect={(nextIndex) => {
+              const section = SITE_NAV_ITEMS[nextIndex];
+              if (!section || section.kind === 'app') return;
+              setBrowseId(section.id);
+              setActiveNavId(section.id);
             }}
-            onNavigate={onClose}
           />
         </div>
 

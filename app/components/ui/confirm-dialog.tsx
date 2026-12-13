@@ -75,10 +75,10 @@ export const ConfirmDialog = ({
         {trigger}
       </AlertDialog.Trigger>
       <AlertDialog.Portal>
-        <AlertDialog.Backdrop className="fixed inset-0 z-modal bg-backdrop" />
+        <AlertDialog.Backdrop className="fixed inset-0 z-modal modal-backdrop" />
         <AlertDialog.Popup
           className={cn(
-            'fixed top-1/2 left-1/2 z-modal grid w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-line bg-panel p-5 text-ink shadow-2xl outline-none',
+            'fixed top-1/2 left-1/2 z-modal grid w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl border border-line bg-panel p-5 text-ink shadow-2xl outline-none modal-dissolve',
             className,
           )}
         >

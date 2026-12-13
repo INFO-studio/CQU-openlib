@@ -98,6 +98,32 @@ textarea:focus-visible {
   color: var(--c-ink);
 }
 
+/* Typed custom properties so horizontal Tabs edge masks can smoothly
+   fade in and out alongside the scroll navigation chevrons. */
+@property --tabs-mask-l-clear {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --tabs-mask-l-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --tabs-mask-r-clear {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --tabs-mask-r-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 .home-fraud-alert {
   padding: 0.1rem 0.5rem;
   color: var(--c-error);
