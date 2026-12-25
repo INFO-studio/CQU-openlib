@@ -1,3 +1,4 @@
+// biome-ignore-all lint/complexity/useLiteralKeys: Excel column headers are indexed as data keys
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';

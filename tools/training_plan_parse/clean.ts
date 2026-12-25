@@ -1,3 +1,4 @@
+// biome-ignore-all lint/complexity/useLiteralKeys: Excel column headers are indexed as data keys
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,11 +17,7 @@ export type Source = {
 };
 
 export type LinkMethod =
-  | 'name'
-  | 'simplified_name'
-  | 'code'
-  | 'ambiguous_code'
-  | 'unlinked';
+  'name' | 'simplified_name' | 'code' | 'ambiguous_code' | 'unlinked';
 
 export type CourseRecord = {
   college: string;

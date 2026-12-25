@@ -38,7 +38,7 @@ export const findExactCourseCodes = async (
 
 export const getSearchEngine = (): Promise<SearchEngine> => {
   if (!engine) {
-    const url = '/search/pagefind/pagefind.js?v=v2';
+    const url = '/search/pagefind/pagefind.js?v=v3';
     engine = import(/* @vite-ignore */ url)
       .then(async (module: SearchEngine) => {
         await module.options({ baseUrl: '/', excerptLength: 24 });

@@ -138,7 +138,7 @@ describe('real Pagefind search', () => {
     );
     expect(pagefindJs).toContain('needsWordSegmentation=()=>false');
     expect(workerJs).toContain('needsWordSegmentation=()=>false');
-    expect(pagefindJs).toContain('pagefind-worker.js?v=v2');
+    expect(pagefindJs).toContain('pagefind-worker.js?v=v3');
 
     const OriginalSegmenter = Intl.Segmenter;
     const StubSegmenter = class {

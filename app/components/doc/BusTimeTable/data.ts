@@ -1,8 +1,5 @@
 export type BusService =
-  | 'daily'
-  | 'exceptSunday'
-  | 'weekendAndHolidays'
-  | 'weekdayOnly';
+  'daily' | 'exceptSunday' | 'weekendAndHolidays' | 'weekdayOnly';
 
 export type BusEndpointId = 'shapingba' | 'science' | 'engineer' | 'transient';
 

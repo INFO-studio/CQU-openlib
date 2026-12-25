@@ -22,7 +22,7 @@ import { buildDocNavIndex } from './docNavIndex';
 import type { SearchRecord } from './searchContent';
 
 const searchCacheVersion = 2 as const;
-const pagefindRuntimeVersion = 'v2';
+const pagefindRuntimeVersion = 'v3';
 const needsWordSegmentationPattern =
   /var needsWordSegmentation=\([^)]*\)=>\{[^}]+\};/;
 const workerUrlPattern = /const workerUrl=`\$\{basePath\}pagefind-worker\.js`;/;
@@ -203,7 +203,13 @@ const buildSearchCache = async (
       });
     }
   });
-  const fingerprint = recordFingerprint(records);
+  const { version: pagefindVersion } = JSON.parse(
+    readFileSync(
+      join(root, 'node_modules', 'pagefind', 'package.json'),
+      'utf8',
+    ),
+  ) as { version: string };
+  const fingerprint = `${pagefindVersion}:${pagefindRuntimeVersion}:${recordFingerprint(records)}`;
   if (fingerprint === previousFingerprint) {
     return { cache: null, recordCount: records.length };
   }

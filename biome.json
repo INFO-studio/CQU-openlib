@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -12,7 +12,9 @@
       "!**/routeTree.gen.ts",
       "!**/build",
       "!**/metadata",
-      "!**/public/data"
+      "!**/public/data",
+      "!**/public/doc",
+      "!**/pnpm-lock.yaml"
     ]
   },
   "formatter": {
@@ -51,6 +53,16 @@
   "javascript": {
     "formatter": {
       "quoteStyle": "single"
+    }
+  },
+  "markdown": {
+    "formatter": {
+      "enabled": false
+    }
+  },
+  "yaml": {
+    "formatter": {
+      "enabled": false
     }
   },
   "assist": {

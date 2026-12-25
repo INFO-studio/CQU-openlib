@@ -23,4 +23,22 @@ describe('toContributorPayload', () => {
       introText: 'personal intro',
     });
   });
+
+  it('defaults to none and omits introKind in payload', () => {
+    expect(CONTRIBUTOR_DEFAULTS.introKind).toBe('none');
+    expect(
+      toContributorPayload(
+        {
+          ...CONTRIBUTOR_DEFAULTS,
+          introKind: 'none',
+          introText: 'stale text',
+          canContact: 'no',
+        },
+        { showAuthorCredit: false },
+      ),
+    ).toMatchObject({
+      introKind: '',
+      introText: '',
+    });
+  });
 });

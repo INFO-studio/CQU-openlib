@@ -31,8 +31,7 @@ export const section = (key: string, title: string): FormSectionItem => ({
 
 export const questionDomId = (key: string) => `form-q-${key}`;
 export type NumberedFormItem =
-  | (FormQuestionItem & { index: string })
-  | FormSectionItem;
+  (FormQuestionItem & { index: string }) | FormSectionItem;
 
 const isQuestion = (item: FormItemInput): item is FormQuestionItem =>
   Boolean(item && item.kind === 'question');

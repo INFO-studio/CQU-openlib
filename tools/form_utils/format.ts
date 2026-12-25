@@ -191,6 +191,7 @@ const formatScalar = (key: string, value: unknown): string => {
     )
     .with('introKind', () =>
       match(value)
+        .with('none', () => '无介绍')
         .with('text', () => '纯文字')
         .with('file', () => '上传文件')
         .otherwise(() => String(value)),

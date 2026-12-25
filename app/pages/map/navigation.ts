@@ -3,11 +3,7 @@ import type { Gcj02Coordinate, MapItem } from './type';
 type Coordinate = readonly [longitude: number, latitude: number];
 
 export type NavigationProvider =
-  | 'baidu'
-  | 'amap'
-  | 'tencent'
-  | 'google'
-  | 'apple';
+  'baidu' | 'amap' | 'tencent' | 'google' | 'apple';
 
 export type NavigationLink = {
   id: NavigationProvider;

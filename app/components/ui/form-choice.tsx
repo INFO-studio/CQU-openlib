@@ -46,7 +46,7 @@ export const FormChoice = <T extends string>({
 }: Props<T>) => {
   const radioRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const selectedIndex = options.findIndex((opt) => opt.value === value);
-  const tabStopIndex = selectedIndex >= 0 ? selectedIndex : 0;
+  const tabStopIndex = Math.max(selectedIndex, 0);
 
   const moveFocus = (nextIndex: number) => {
     const nextOption = options[nextIndex];

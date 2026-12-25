@@ -64,8 +64,7 @@ export const NAV_SECTIONS_VISIBLE = NAV_SECTIONS.filter(
   (section) => !section.hiddenInNav,
 );
 export type SiteNavItem =
-  | NavSection
-  | { id: 'map'; label: string; path: '/map'; kind: 'app' };
+  NavSection | { id: 'map'; label: string; path: '/map'; kind: 'app' };
 const MAP_NAV_ITEM: SiteNavItem = {
   id: 'map',
   label: '地图',

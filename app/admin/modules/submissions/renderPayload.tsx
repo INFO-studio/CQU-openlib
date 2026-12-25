@@ -34,6 +34,7 @@ const formatScalar = (key: string, value: unknown): string => {
     return CATEGORY_LABELS[value] ?? value;
   }
   if (key === 'introKind') {
+    if (value === 'none') return '无介绍';
     if (value === 'text') return '纯文字';
     if (value === 'file') return '上传文件';
   }

@@ -261,8 +261,7 @@ type AdminBody = {
 };
 
 type AdminAttempt =
-  | { ok: true; data: AdminBody }
-  | { ok: false; reason: 'unauthorized' };
+  { ok: true; data: AdminBody } | { ok: false; reason: 'unauthorized' };
 
 const requestAdmin = async (
   url: string,

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { match } from 'ts-pattern';
 import DocLink from '~/components/DocLink';
 import { FileInput } from '~/components/ui/file-input';
 import { FormChoice, YES_NO_OPTIONS } from '~/components/ui/form-choice';
@@ -101,17 +102,22 @@ export const contributorItems = ({
   question({
     key: 'intro',
     label: <IntroLabel />,
-    hint: '我们会为您调整格式，请勿担心。介绍可选；若选择上传文件，将在提交时一并上传。',
+    hint: '我们会为您调整格式，请勿担心。默认无介绍；若选择纯文字或上传文件则需填写对应内容。',
     validate: () =>
-      values.introKind === 'file'
-        ? requireFile(introFile, '请选择介绍文件，或改选「纯文字」')()
-        : null,
+      match(values.introKind)
+        .with('text', () =>
+          values.introText.trim() ? null : '请填写介绍正文，或改选「无介绍」',
+        )
+        .with('file', () =>
+          requireFile(introFile, '请选择介绍文件，或改选「无介绍」')(),
+        )
+        .otherwise(() => null),
     children: (
       <>
         <FormChoice
           value={values.introKind}
           options={INTRO_KIND_OPTIONS}
-          columns={2}
+          columns={3}
           onChange={(v) => {
             onChange({
               introKind: v,
@@ -126,7 +132,7 @@ export const contributorItems = ({
             className="mt-3"
             value={values.introText}
             onChange={(ev) => onChange({ introText: ev.target.value })}
-            placeholder="在此写下介绍正文，可留空"
+            placeholder="在此写下介绍正文（必填）"
           />
         ) : null}
         {values.introKind === 'file' ? (

@@ -119,7 +119,7 @@ export const UploadForm = () => {
               confirmAuthorized: '',
               confirmNoPii: '',
               authorCredit: '',
-              introKind: '',
+              introKind: 'none',
               introText: '',
             }));
             setIntroFile(null);

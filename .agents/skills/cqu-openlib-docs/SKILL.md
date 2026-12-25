@@ -33,7 +33,7 @@ description: Rules for editing the CQU-openlib documentation site (public/doc/**
 python3 -c "import json; print(json.load(open('metadata/course-codes.json'))['courses'].get('/course/课程名'))"
 ```
 
-2. 核对书目：书名、第一作者（只写第一人）、出版方、ISBN13，不盲信流传 PDF 文件名；**版次仅在用户明确告知「第几版」时录入**，不从 ISBN 或外部书目补填
+2. 核对书目：书名、第一作者（只写第一人）、出版方、ISBN13，不盲信流传 PDF 文件名；**封面明确标有「第X版」时直接录入版次字段**（`:l-gallery-vertical-end:`），但遇到「XXXX年XX月版」或「第X次印刷 / 重印」等非「第X版」字样时先阻塞询问用户再决定
 3. 按 [entry-formats.md](entry-formats.md) 写条目；目标页为 `placeholder: course` 占位页时整页替换成课程页骨架，不在占位下追加
 4. `updated` 改当天
 5. 同步 3 处更新日志
