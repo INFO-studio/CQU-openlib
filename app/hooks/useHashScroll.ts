@@ -1,5 +1,5 @@
-import { useRouterState } from '@tanstack/react-router';
 import { useEffect, useRef } from 'react';
+import { useResolvedLocation } from '~/hooks/useResolvedLocation';
 import { decodePathname } from '~/lib/paths';
 
 /** How far above the target the page lands before easing down onto it. */
@@ -32,12 +32,7 @@ const scrollPadding = (): number =>
  * the run-up animation.
  */
 export const useHashScroll = (ready: boolean) => {
-  const location = useRouterState({
-    select: (state) => ({
-      pathname: state.location.pathname,
-      hash: state.location.hash,
-    }),
-  });
+  const location = useResolvedLocation();
   const entry = useRef<HashScrollEntry>({ ...location, handled: false });
   entry.current = captureInitialHash(entry.current, location);
 

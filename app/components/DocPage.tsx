@@ -1,16 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, Navigate, useRouterState } from '@tanstack/react-router';
+import { Link, Navigate } from '@tanstack/react-router';
 import { Fragment, type ReactNode, useMemo } from 'react';
 import BookmarkButton from '~/components/BookmarkButton';
 import DocsShell from '~/components/DocsShell';
 import HomeManualLink from '~/components/HomeManualLink';
 import { DocBaseContext } from '~/contexts/DocBaseContext';
 import { useHashScroll } from '~/hooks/useHashScroll';
+import { useResolvedPathname } from '~/hooks/useResolvedLocation';
 import { useTitle } from '~/hooks/useTitle';
 import { extractDescriptionFromAst } from '~/lib/docDescription';
 import { titleFromNav, titleFromPath } from '~/lib/nav';
 import { isNoindexPath } from '~/lib/pageMeta';
-import { cleanPath, decodePathname } from '~/lib/paths';
+import { decodePathname } from '~/lib/paths';
 import { type DocProcessor, docAstQueryOptions } from '~/queries/doc';
 import { useNavIndex } from '~/queries/nav';
 import type { MnRoot } from '~/types/mdast';
@@ -56,9 +57,7 @@ type DocPageProps = {
 };
 
 const DocPage = ({ splat }: DocPageProps) => {
-  const pathname = useRouterState({
-    select: (s) => cleanPath(decodePathname(s.location.pathname)),
-  });
+  const pathname = useResolvedPathname();
   const page = resolvePagePath(splat);
   const isRawMarkdownRequest = Boolean(splat && /\.mdx?$/i.test(splat));
 

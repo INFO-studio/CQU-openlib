@@ -1,5 +1,5 @@
-import { useRouterState } from '@tanstack/react-router';
 import { useEffect } from 'react';
+import { useResolvedPathname } from '~/hooks/useResolvedLocation';
 import {
   canonicalUrl,
   defaultDescription,
@@ -9,7 +9,6 @@ import {
   SITE_LOCALE,
   SITE_TITLE,
 } from '~/lib/pageMeta';
-import { cleanPath, decodePathname } from '~/lib/paths';
 
 export { formatTitle } from '~/lib/pageMeta';
 
@@ -57,9 +56,7 @@ export const useTitle = (
   description?: string,
   options?: UseTitleOptions,
 ): void => {
-  const pathname = useRouterState({
-    select: (state) => cleanPath(decodePathname(state.location.pathname)),
-  });
+  const pathname = useResolvedPathname();
   const robots = options?.robots;
   const ogType = options?.ogType;
   const updated = options?.updated;

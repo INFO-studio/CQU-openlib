@@ -1,4 +1,3 @@
-import { useRouterState } from '@tanstack/react-router';
 import { type ReactNode, useEffect, useMemo } from 'react';
 import CourseSidebar from '~/components/CourseSidebar';
 import MobileNavDrawer from '~/components/MobileNavDrawer';
@@ -9,9 +8,9 @@ import SiteHeader from '~/components/SiteHeader';
 import Toc, { type TocItem } from '~/components/Toc';
 import { DocSkeleton, NavSkeleton } from '~/components/ui/skeleton';
 import { useDeferredFlag } from '~/hooks/useDeferredFlag';
+import { useResolvedPathname } from '~/hooks/useResolvedLocation';
 import { cn } from '~/lib/cn';
 import { sectionForPath } from '~/lib/nav';
-import { cleanPath, decodePathname } from '~/lib/paths';
 import { resolveShellReveal } from '~/lib/shellReveal';
 import { useNavIndex } from '~/queries/nav';
 import { useUiStore } from '~/stores/uiStore';
@@ -34,9 +33,7 @@ const DocsShell = ({
   leftRail,
   fullBleed = false,
 }: Props) => {
-  const pathname = useRouterState({
-    select: (s) => cleanPath(decodePathname(s.location.pathname)),
-  });
+  const pathname = useResolvedPathname();
   const { data: index, error, isPending, isError, refetch } = useNavIndex();
   const navPending = isPending && !index;
   const navReady = Boolean(index);

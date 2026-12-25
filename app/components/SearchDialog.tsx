@@ -134,8 +134,7 @@ const SearchDialog = ({ open, onClose }: Props) => {
   };
 
   const goTo = (path: string) => {
-    onClose();
-    void match(toNavTarget(path))
+    const navigation = match(toNavTarget(path))
       .with({ to: '/' }, (target) => navigate({ to: '/', hash: target.hash }))
       .with({ to: '/map' }, (target) =>
         navigate({ to: '/map', search: target.search, hash: target.hash }),
@@ -150,6 +149,7 @@ const SearchDialog = ({ open, onClose }: Props) => {
       .otherwise((target) =>
         navigate({ to: '/$', params: target.params, hash: target.hash }),
       );
+    void navigation.finally(onClose);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || composing) return;

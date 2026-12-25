@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import type { MouseEvent, ReactNode } from 'react';
+import { match } from 'ts-pattern';
 import { cleanPath, toNavTarget } from '~/lib/paths';
 
 type Props = {
@@ -43,32 +44,37 @@ const DocLink = ({
       return;
     }
     e.preventDefault();
-    onNavigate?.();
-    const target = toNavTarget(href);
-    if (target.to === '/') {
-      void navigate({ to: '/', hash: target.hash, replace });
-    } else if (target.to === '/map') {
-      void navigate({
-        to: '/map',
-        search: target.search,
-        hash: target.hash,
-        replace,
-      });
-    } else if (target.to === '/academic/graduation') {
-      void navigate({
-        to: '/academic/graduation',
-        search: target.search,
-        hash: target.hash,
-        replace,
-      });
-    } else {
-      void navigate({
-        to: '/$',
-        params: target.params,
-        hash: target.hash,
-        replace,
-      });
-    }
+    const navigation = match(toNavTarget(href))
+      .with({ to: '/' }, (target) =>
+        navigate({ to: '/', hash: target.hash, replace }),
+      )
+      .with({ to: '/map' }, (target) =>
+        navigate({
+          to: '/map',
+          search: target.search,
+          hash: target.hash,
+          replace,
+        }),
+      )
+      .with({ to: '/academic/graduation' }, (target) =>
+        navigate({
+          to: '/academic/graduation',
+          search: target.search,
+          hash: target.hash,
+          replace,
+        }),
+      )
+      .otherwise((target) =>
+        navigate({
+          to: '/$',
+          params: target.params,
+          hash: target.hash,
+          replace,
+        }),
+      );
+    void navigation.finally(() => {
+      onNavigate?.();
+    });
   };
 
   return (
