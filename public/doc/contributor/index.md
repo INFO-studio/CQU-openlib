@@ -57,6 +57,7 @@
 - [tea的柠檬茶](tea的柠檬茶.md)
 - [heyx](heyx.md)
 - [tohay818](tohay818.md)
+- [独眼龙](独眼龙.md)
 - georgeghl  
 - 二战研友侯順玉  
 - DL444
@@ -132,3 +133,5 @@
 - 榴莲
 - 酷奇
 - Nuzio.L
+- 留白ฅ
+- 魏来
