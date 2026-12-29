@@ -1,0 +1,514 @@
+/* CQU 2014 Standard Exam Paper — Pure Black & White GB/T Typography
+ * Default page: B4 landscape (350mm x 250mm, 2-column, authentic CQU 8开试卷格式)
+ * Optional A4 mode: add class="layout-a4" on <body> for A4 portrait (210mm x 297mm, single-column)
+ */
+
+:root {
+  /* GB/T standard font stacks: Times New Roman for ASCII/digits + GB CJK faces */
+  --font-song:
+    "Times New Roman", "SimSun", "NSimSun", "SimSong", "STSong", "FandolSong",
+    serif;
+  --font-hei:
+    "Times New Roman", "SimHei", "Hei", "STHeiti", "FandolHei", sans-serif;
+  --font-kai:
+    "Times New Roman", "KaiTi", "KaiTi_GB2312", "STKaiti", "Kai", "FandolKai",
+    serif;
+  --font-fangsong:
+    "Times New Roman", "FangSong", "FangSong_GB2312", "STFangsong",
+    "FandolFang", serif;
+  --font-code: "Courier New", "SimSun", "SimSong", "STSong", monospace;
+
+  --ink: #000000;
+  --rule-muted: #666666;
+  --paper: #ffffff;
+}
+
+@page {
+  size: 350mm 250mm;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 350mm;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-song);
+  font-size: 10.5pt;
+  line-height: 1.54;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.page {
+  position: relative;
+  width: 350mm;
+  height: 250mm;
+  page-break-after: always;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.page:last-child {
+  page-break-after: auto;
+}
+
+/* Optional A4 Portrait Layout */
+body.layout-a4,
+body.layout-a4 html {
+  width: 210mm;
+}
+
+body.layout-a4 .page {
+  width: 210mm;
+  height: 297mm;
+}
+
+/* Running header & footer */
+.page-header {
+  position: absolute;
+  top: 11mm;
+  left: 34mm;
+  right: 22mm;
+  border-bottom: 0.75pt solid var(--ink);
+  padding-bottom: 1.2mm;
+  display: flex;
+  justify-content: flex-end;
+  gap: 24mm;
+  font-family: var(--font-song);
+  font-size: 9pt;
+  color: var(--ink);
+}
+
+.page-no-seal .page-header,
+body.layout-a4 .page-header {
+  left: 18mm;
+  right: 18mm;
+}
+
+.page-footer {
+  position: absolute;
+  bottom: 9.5mm;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--font-song);
+  font-size: 9pt;
+  letter-spacing: 0.3pt;
+}
+
+/* Left sealing line (Page 1 only, authentic CQU 90deg CCW rotation) */
+.seal-zone {
+  position: absolute;
+  top: 15mm;
+  bottom: 15mm;
+  left: 9mm;
+  width: 21mm;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.seal-fields {
+  width: 10mm;
+  position: relative;
+  overflow: visible;
+}
+
+.seal-fields-inner {
+  position: absolute;
+  left: 5mm;
+  bottom: 2mm;
+  transform-origin: left bottom;
+  transform: rotate(-90deg);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4.5mm;
+  white-space: nowrap;
+  font-family: var(--font-hei);
+  font-size: 9.5pt;
+  font-weight: 400;
+}
+
+.seal-field {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.seal-field .line {
+  display: inline-block;
+  width: 19.5mm;
+  border-bottom: 0.8pt solid var(--ink);
+  margin-left: 0.5mm;
+}
+
+.seal-motto {
+  width: 6mm;
+  position: relative;
+}
+
+.seal-motto-inner {
+  position: absolute;
+  left: 4.2mm;
+  bottom: 42mm;
+  transform-origin: left bottom;
+  transform: rotate(-90deg);
+  white-space: nowrap;
+  font-family: var(--font-hei);
+  font-size: 8.8pt;
+  font-weight: 400;
+  letter-spacing: 1.5pt;
+}
+
+.seal-divider {
+  width: 5mm;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  padding: 18mm 0;
+  font-family: var(--font-song);
+  font-size: 9pt;
+}
+
+.seal-divider::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.8mm;
+  border-left: 1pt dotted var(--ink);
+}
+
+/* Right vertical margin (Page 1 only, teacher names MUST be left blank) */
+.right-margin {
+  position: absolute;
+  top: 22mm;
+  bottom: 18mm;
+  right: 8.5mm;
+  width: 8mm;
+  writing-mode: vertical-rl;
+  font-family: var(--font-song);
+  font-size: 9pt;
+  letter-spacing: 0.6pt;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.right-margin span {
+  display: inline-block;
+}
+
+/* Main 2-column content area (B4 landscape) */
+.content {
+  position: absolute;
+  top: 19.5mm;
+  bottom: 17mm;
+  left: 34mm;
+  right: 22mm;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 11mm;
+}
+
+.page-no-seal .content {
+  left: 18mm;
+  right: 18mm;
+  column-gap: 12mm;
+}
+
+body.layout-a4 .content {
+  left: 18mm;
+  right: 18mm;
+  display: block;
+}
+
+.col {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.col-right {
+  border-left: 0.5pt solid var(--rule-muted);
+  padding-left: 7.5mm;
+}
+
+/* Exam Title & Meta Block */
+.exam-title {
+  text-align: center;
+  font-family: var(--font-hei);
+  font-size: 14.5pt;
+  font-weight: 400;
+  letter-spacing: 0.5pt;
+  margin-bottom: 1.5mm;
+}
+
+.exam-term {
+  text-align: center;
+  font-family: var(--font-hei);
+  font-size: 11.5pt;
+  font-weight: 400;
+  margin-bottom: 2.5mm;
+}
+
+.meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-hei);
+  font-size: 9.8pt;
+  font-weight: 400;
+  margin-bottom: 1.8mm;
+}
+
+.meta-val {
+  display: inline-block;
+  border-bottom: 0.75pt solid var(--ink);
+  padding: 0 3.5mm;
+  min-width: 18mm;
+  text-align: center;
+  font-family: var(--font-song);
+  font-weight: 700;
+}
+
+.score-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 2mm;
+  margin-bottom: 3mm;
+  font-family: var(--font-hei);
+  font-size: 10pt;
+}
+
+.score-table th,
+.score-table td {
+  border: 0.75pt solid var(--ink);
+  text-align: center;
+  height: 7.2mm;
+  font-weight: 400;
+}
+
+.score-table th:first-child,
+.score-table td:first-child {
+  width: 18%;
+}
+
+/* Exam Tips Box — authentic GB KaiTi (楷体) */
+.tips-box {
+  border: 0.85pt solid var(--ink);
+  padding: 2.5mm 4mm 3mm;
+  margin-bottom: 2.5mm;
+}
+
+.tips-title {
+  text-align: center;
+  font-family: var(--font-hei);
+  font-size: 11pt;
+  font-weight: 400;
+  margin-bottom: 1.5mm;
+}
+
+.tips-box p {
+  font-family: var(--font-kai);
+  font-size: 10.2pt;
+  line-height: 1.48;
+  text-indent: 2em;
+}
+
+.notice-line {
+  font-family: var(--font-hei);
+  font-size: 9.3pt;
+  font-weight: 400;
+  margin-bottom: 3mm;
+}
+
+/* Section Headings */
+.sec-title {
+  font-family: var(--font-hei);
+  font-size: 11.2pt;
+  font-weight: 400;
+  margin-top: 2.8mm;
+  margin-bottom: 2.2mm;
+}
+
+.sec-title.first {
+  margin-top: 0;
+}
+
+/* Questions & Options */
+.q {
+  margin-bottom: 2.2mm;
+}
+
+.q-stem {
+  padding-left: 1.65em;
+  text-indent: -1.65em;
+}
+
+.q-stem.wide-num {
+  padding-left: 2.15em;
+  text-indent: -2.15em;
+}
+
+.opts-1 {
+  padding-left: 1.8em;
+  margin-top: 0.5mm;
+}
+
+.opts-1 .opt {
+  padding-left: 1.5em;
+  text-indent: -1.5em;
+}
+
+.opts-2 {
+  padding-left: 1.8em;
+  margin-top: 0.6mm;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 4mm;
+  row-gap: 0.4mm;
+}
+
+.opts-4 {
+  padding-left: 1.8em;
+  margin-top: 0.6mm;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr;
+  column-gap: 2mm;
+}
+
+.sub-label {
+  font-family: var(--font-hei);
+  font-size: 10.5pt;
+  font-weight: 400;
+  margin-top: 2.5mm;
+  margin-bottom: 1.2mm;
+}
+
+.sub-q {
+  padding-left: 1.2em;
+  margin-bottom: 1.2mm;
+}
+
+.sub-q-indent {
+  padding-left: 2.6em;
+  margin-bottom: 1mm;
+}
+
+.req-p {
+  text-indent: 2em;
+  margin-bottom: 1.2mm;
+}
+
+.blank {
+  display: inline-block;
+  border-bottom: 0.75pt solid var(--ink);
+  min-width: 18mm;
+}
+
+/* Code & Class Boxes */
+.code-rule {
+  border-top: 1.8pt double var(--ink);
+  margin: 2mm 0 1.5mm;
+}
+
+.code-block {
+  font-family: var(--font-code);
+  font-size: 9.2pt;
+  line-height: 1.48;
+  white-space: pre;
+  margin: 1mm 0 2mm;
+  padding-left: 1mm;
+}
+
+.class-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5mm;
+  margin: 3mm 0 4mm;
+}
+
+.class-box,
+.class-box-wide {
+  border: 0.75pt solid var(--ink);
+  padding: 2.8mm 3.5mm;
+  font-family: var(--font-code);
+  font-size: 9.2pt;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.class-box-wide {
+  margin: 0 0 4mm;
+  width: 86%;
+}
+
+/* Data Tables inside Questions */
+.data-table {
+  border-collapse: collapse;
+  margin: 2mm auto 2.5mm;
+  font-family: var(--font-song);
+  font-size: 9.8pt;
+}
+
+.data-table th,
+.data-table td {
+  border: 0.7pt solid var(--ink);
+  padding: 1mm 3mm;
+  text-align: center;
+}
+
+/* Inline SVG Figures */
+.figure {
+  margin: 2.5mm auto;
+  text-align: center;
+}
+
+.figure svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.figure-caption {
+  font-family: var(--font-song);
+  font-size: 9.2pt;
+  margin-top: 1mm;
+}
+
+/* Utility font classes */
+.font-song {
+  font-family: var(--font-song);
+}
+.font-hei {
+  font-family: var(--font-hei);
+}
+.font-kai {
+  font-family: var(--font-kai);
+}
+.font-fangsong {
+  font-family: var(--font-fangsong);
+}
+.mono {
+  font-family: var(--font-code);
+}
+
+/* KaTeX typography harmony with 10.5pt GB Songti */
+.katex {
+  font-size: 1.02em;
+  color: var(--ink);
+}
+
+.katex-display {
+  margin: 2mm 0 !important;
+  overflow: visible !important;
+}

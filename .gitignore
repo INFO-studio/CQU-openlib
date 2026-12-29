@@ -32,6 +32,12 @@
 /tools/pdf_optimize/raw/
 /tools/pdf_optimize/tessdata/
 
+# Local exam_render caches and scratch outputs
+/tools/exam_render/.vendor/
+/tools/exam_render/**/*.pdf
+/tools/exam_render/out/
+/tools/exam_render/preview/
+
 # IDE
 /.idea/
 
