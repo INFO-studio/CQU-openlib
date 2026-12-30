@@ -58,6 +58,7 @@
 - [heyx](heyx.md)
 - [tohay818](tohay818.md)
 - [独眼龙](独眼龙.md)
+- [hyper152](hyper152.md)
 - georgeghl  
 - 二战研友侯順玉  
 - DL444
@@ -135,4 +136,3 @@
 - Nuzio.L
 - 留白ฅ
 - 魏来
-- hyper152
