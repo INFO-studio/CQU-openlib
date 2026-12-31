@@ -1,5 +1,9 @@
 export type BusService =
-  'daily' | 'exceptSunday' | 'weekendAndHolidays' | 'weekdayOnly';
+  | 'daily'
+  | 'exceptSunday'
+  | 'weekendAndHolidays'
+  | 'weekendOnly'
+  | 'weekdayOnly';
 
 export type BusEndpointId = 'shapingba' | 'science' | 'engineer' | 'transient';
 
@@ -214,15 +218,27 @@ const scienceToEngineer = tripsFromRows(
   ],
   [
     ['07:05', '07:10'],
+    ['08:05', '08:10'],
     ['15:55', '16:00'],
+    ['18:55', '19:00'],
   ],
-  { 1: 'weekdayOnly', 2: 'weekdayOnly' },
+  {
+    1: 'weekdayOnly',
+    2: 'weekendOnly',
+    3: 'weekdayOnly',
+    4: 'weekendOnly',
+  },
 );
 
 const engineerToScience = tripsFromRows(
   [{ stop: '国家卓越工程师学院' }],
-  [['08:40'], ['17:30']],
-  { 1: 'weekdayOnly', 2: 'weekdayOnly' },
+  [['08:40'], ['09:40'], ['17:30'], ['20:30']],
+  {
+    1: 'weekdayOnly',
+    2: 'weekendOnly',
+    3: 'weekdayOnly',
+    4: 'weekendOnly',
+  },
 );
 
 const campusAToEngineer = tripsFromRows(
@@ -286,7 +302,7 @@ export const busDirections: BusDirection[] = [
     from: '科学城校区',
     to: '国家卓越工程师学院',
     label: '科学城 → 卓越工程师学院',
-    routeNote: '由虎溪花园北发车，经虎溪校园乘车站前往',
+    routeNote: '由虎溪花园北发车，经虎溪校园乘车站前往；节假日及寒暑假另行通知',
     trips: scienceToEngineer,
   },
   {
@@ -296,6 +312,7 @@ export const busDirections: BusDirection[] = [
     from: '国家卓越工程师学院',
     to: '科学城校区',
     label: '卓越工程师学院 → 科学城',
+    routeNote: '节假日及寒暑假运行班次另行通知',
     trips: engineerToScience,
   },
   {
@@ -397,6 +414,11 @@ export const serviceRunsOnDay = (
     return dayOfWeek !== 0;
   }
   if (service === 'weekendAndHolidays') return isOffDay;
+  if (service === 'weekendOnly') {
+    return (
+      holidayOverride === undefined && (dayOfWeek === 0 || dayOfWeek === 6)
+    );
+  }
   if (service === 'weekdayOnly') return !isOffDay;
   return true;
 };
@@ -482,6 +504,7 @@ export const formatBusDay = (dayOffset: number, dayOfWeek: number): string => {
 export const busServiceLabel = (service: BusService): string | null => {
   if (service === 'exceptSunday') return '周日及节假日停运';
   if (service === 'weekendAndHolidays') return '周末及节假日';
+  if (service === 'weekendOnly') return '仅周末';
   if (service === 'weekdayOnly') return '工作日';
   return null;
 };

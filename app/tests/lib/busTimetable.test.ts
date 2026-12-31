@@ -66,7 +66,22 @@ describe('busTimetable', () => {
   it('combines natural weekdays with holiday-cn off-day and adjusted-workday data', () => {
     expect(serviceRunsOnDay('exceptSunday', 6, true)).toBe(false);
     expect(serviceRunsOnDay('weekendAndHolidays', 6, true)).toBe(true);
+    expect(serviceRunsOnDay('weekendOnly', 6)).toBe(true);
+    expect(serviceRunsOnDay('weekendOnly', 0)).toBe(true);
+    expect(serviceRunsOnDay('weekendOnly', 6, true)).toBe(false);
+    expect(serviceRunsOnDay('weekendOnly', 0, false)).toBe(false);
     expect(serviceRunsOnDay('weekdayOnly', 0)).toBe(false);
+
+    // Science <-> Engineer runs weekendOnly trips on regular weekends.
+    const weekendEngineer = findUpcomingBuses(
+      direction('science-to-engineer'),
+      { dateKey: '2026-12-19', dayOfWeek: 6, minutes: 7 * 60 },
+      NO_HOLIDAYS,
+    );
+    expect(weekendEngineer.map(({ trip }) => trip.stops[0]?.time)).toEqual([
+      '08:05',
+      '18:55',
+    ]);
 
     // Adjusted workday (调休补班日, isOffDay: false) on a Sunday runs weekday services.
     expect(serviceRunsOnDay('weekdayOnly', 0, false)).toBe(true);
